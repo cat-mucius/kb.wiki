@@ -204,7 +204,7 @@ As a bottom line, we have to choose between a simpler, but more limited and/or r
 
 ## Firewalls configuration - in case of FortiGates
 
-I've built my proof-of-concept setup using one-legged FortiGate VMs as a firewalls.
+I've built a proof-of-concept for my BGP-based scheme using one-legged FortiGate VMs as a firewalls.
 Here's their configuration, step by step. I show the settings on the 1st FortiGate - their are similar for both FortiGates in all details, except the Route Map - see below.
 
 Configuration of a NIC (might also be left with `set mode dhcp` - we reserve the static IP on SDN level, in Azure network card IP configuration):
@@ -295,6 +295,95 @@ config system interface
 end
 ```
 
-It will be configured as `BGP peer IP address` in the `Local Network Gateway` object representing the Fortigate for our VPN Gateway:
+It will be configured as `BGP peer IP address` in the `Local Network Gateway` object representing the Fortigate for our VPN Gateway - both its instances will establish BGP connections to this address:
 ![image](https://github.com/user-attachments/assets/19bb742a-0812-46c3-91d4-eedd5e44642a)
 
+At this stage, the IPsec tunnels are supposed to be up, but our FortiGate doesn't know that the BGP peering addresses of the VPN Gateway should be reachable by them. We need to tell it by setting up a static route:
+```
+config firewall address
+    edit VPN-Gate-1-BGP
+        set allow-routing enable
+        set subnet 192.168.0.4 255.255.255.255
+    next
+    edit VPN-Gate-2-BGP
+        set allow-routing enable
+        set subnet 192.168.0.5 255.255.255.255
+    next
+end
+config firewall addrgrp
+    edit VPN-Gate-BGP
+        set allow-routing enable
+        set member VPN-Gate-1-BGP VPN-Gate-2-BGP
+    next
+end
+config router static
+    edit 2
+        set device VPN-Gate
+        set dstaddr VPN-Gate-BGP
+    next
+end
+```
+
+Cool. Now we can establish BGP peerings - both to Route Server and to VPN Gateway, to both instances of each:
+```
+config router bgp
+    set as 65000
+    set router-id 192.168.1.11
+    set ebgp-multipath enable
+    config neighbor
+        edit 192.168.1.36
+            set ebgp-enforce-multihop enable
+            set description Azure-Route-Server-1
+            set remote-as 65515
+        next
+        edit 192.168.1.37
+            set ebgp-enforce-multihop enable
+            set description Azure-Route-Server-2
+            set remote-as 65515
+        next
+        edit 192.168.0.4
+            set ebgp-enforce-multihop enable
+            set description Azure-VPN-Gateway-1
+            set remote-as 65500
+        next
+        edit 192.168.0.5
+            set ebgp-enforce-multihop enable
+            set description Azure-VPN-Gateway-2
+            set remote-as 65500
+        next
+    end
+end
+```
+
+Now we can verify that the peerings are established by commands like:
+```
+# get router info bgp neighbor 192.168.1.36 routes
+# get router info bgp neighbor 192.168.1.36 advertised-routes
+```
+
+As said above, the Route Server doesn't advertise range of one Spoke to others, so we need to advertise a route covering them all. It will be learned by the Route Server and injected into all Spokes. But before it can be advertised by BGP, it must exist in the FortiGate's routing table, so we'll add it statically:
+```
+config firewall address
+    edit Spoke-VNETs-range
+        set allow-routing enable
+        set subnet 192.168.0.0 255.255.192.0
+    next
+end
+config router static
+    edit 3
+        set device port1
+        set dstaddr Spoke-VNETs-range
+    next
+end
+```
+
+Now it can be advertised by BGP:
+```
+config router bgp
+    config network
+        edit 1
+            set prefix 192.168.0.0 255.255.192.0
+        next
+    end
+end
+```

@@ -98,8 +98,8 @@ Just like with Amazon Transit Gateway we have routing tables of the Gateway itse
 Each VPN Gateway instance is actually a virtual machine that keeps its own routing table, separate from the SDN routing table of its `GatewaySubnet`. Unlike AWS Transit Gateway, it has only one such table and our abilities to control it are limited. The Gateway's table is populated from 4 sources:
 
 1. From VNET peerings (which are not transitive, so only ranges of directly peered VNETS make into the table);
-2. From Azure Route Server, which is a BGP reflector by nature - it can readvertise to the Gateway routes it learned from some 3rd-party NVA (Network Virtual Appliance, such as, say, FortiGate). But this comes with limitations: the Route Server and the Gateway must be placed in the same VNET, the NVA must be placed in the same VNET or in the directly peered one, the Gateway must be configured with ASN `65515`.
-3. By BGP from its VPN peers.
+2. From [Azure Route Server](https://learn.microsoft.com/en-us/azure/route-server/overview), which is a BGP reflector by nature - it can readvertise to the Gateway routes it learned from some 3rd-party NVA (Network Virtual Appliance, such as, say, FortiGate). But this comes with limitations: the Route Server and the Gateway must be placed in the same VNET, the NVA must be placed in the same VNET or in the directly peered one, the Gateway must be configured with ASN `65515` (which is the non-modifiable ASN of the Route Server itself, which means the Gateway and the Route Server establish an iBGP peering).
+3. By eBGP from its VPN peers.
 4. From address ranges defined for `Local Network Gateway` objects representing its IPsec peers. In other words, these are static routes that we can define, pointing to these peers.
 
 But we **cannot** add static routes towards the SDN, the VNETs into Gateway's internal routing table. Alas.

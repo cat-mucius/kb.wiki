@@ -24,3 +24,37 @@ This is what I came up with:
 3. Which applies the UDR in the Route Table attached to `GatewaySubnet` in which the VPN Gateway instances are deployed; this UDR tells the SDN to deliver packets destined to `192.168.0.0/18` to the firewall (or, more specifically, to Azure Load Balancer fronting the firewall instances);
 4. The firewall inspects the traffic and delivers the allowed ones back to SDN (by forwarding them to lowest IP of the subnet it's deployed in, let's say `192.168.1.1`);
 5. The SDN delivers the traffic to its destination (be it VM, App Service, etc.).
+
+
+**You might ask:** why do you need the VPN Gateway in the first place? don't your firewalls know IPsec? Sure they know; but the thing with firewalls is that they are stateful and require traffic symmetry. There is no guarantee that packets sent into tunnel towards a remote network by firewall instance A will be replied by packets arriving also to instance A - they might as well end up at B, which won't know what to do with them and will drop them.
+This can be solved by workarounds like SNAT, but they are pretty ugly.
+
+How this problem is solved in this setup then?
+
+First, due to VPN Gateway - its instances are stateless, so we don't care on which one will the reply packets end up at. I found it's generally very useful for High Availability setups to front a layer of stateful firewalls by a layer of stateless routers.
+
+Second, due to the Azure LB. Both Spoke VNETs and the VPN Gateway instances forward packets to the same LB frontend IP address. To select a backend server (a firewall), the LB will apply a calculation taking in account the source & destination IP - but not their order. Hence, packet in one direction (`src=192.168.11.101,dst=10.10.10.22`) will be forwarded to the same firewall as a packet in the opposite direction (`src=10.10.10.22,dst=192.168.11.101`), so the firewall would be able to correlate them and inspect the traffic properly.
+
+
+
+**Another question that might come to mind is:** why not place the firewalls and the VPN Gateway in the same "Hub" VNET? Why separate them?
+The answer is that if we do that, then the routing table of `GatewaySubnet` will be automatically populated with prefixes of each Spoke VNET:
+```
+- 192.168.11.0/24 - to Spoke-VNET-11
+- 192.168.12.0/24 - to Spoke-VNET-12
+  ...
+- 192.168.NN.0/24 - to Spoke-VNET-NN
+```
+and so on. This will happen even without the `UseRemoteGateways` & `AllowGatewayTransit` flags - just due to the peerings between the Hub and the Spokes.
+
+So inbound traffic will simply skip our firewall - as we remember, the narrowest route always wins, so our generic UDR for `192.168.0.0/18` just won't apply.
+To get around this, we'll need to set up a separate overriding UDR in the Route Table attached to `GatewaySubnet` for every Spoke:
+```
+- 192.168.11.0/24 - to firewalls' LB
+- 192.168.12.0/24 - to firewalls' LB
+  ...
+- 192.168.NN.0/24 - to firewalls' LB
+```
+According to [documentation](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/azure-subscription-service-limits#azure-resource-manager-virtual-networking-limits), `virtual network peerings per virtual network = 500`, while `user-defined routes per route table = 400`, so you can see the problem.
+
+Of course, partically it's can be solved by automation - the same script can add a new Spoke and the UDR for it; but still I preferred to keep things simple and just placed the VPN Gateway in a VNET not peered with the Spokes. As you remember, VNET peering isn't transitive, so this VNET doesn't know any Spokes' address ranges - so I can keep my generic `192.168.0.0/18` UDR.

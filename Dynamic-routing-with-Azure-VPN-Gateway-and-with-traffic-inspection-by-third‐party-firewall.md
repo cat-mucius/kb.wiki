@@ -207,6 +207,8 @@ As a bottom line, we have to choose between a simpler, but more limited and/or r
 I've built a proof-of-concept for my BGP-based scheme using one-legged FortiGate VMs as a firewalls.
 Here's their configuration, step by step. I show the settings on the 1st FortiGate - their are similar for both FortiGates in all details, except the Route Map - see below.
 
+### The Active FortiGate:
+
 Configuration of a NIC (might also be left with `set mode dhcp` - we reserve the static IP on SDN level, in Azure network card IP configuration):
 ```
 config system interface
@@ -298,6 +300,33 @@ end
 It will be configured as `BGP peer IP address` in the `Local Network Gateway` object representing the Fortigate for our VPN Gateway - both its instances will establish BGP connections to this address:
 ![image](https://github.com/user-attachments/assets/19bb742a-0812-46c3-91d4-eedd5e44642a)
 
+But the tunnels won't go up until they are referenced by FortiGate's policy. So we need to do this. For better flexibility, we'll wrap logical interfaces by security zones:
+```
+config system zone
+    edit Azure_zone
+        set interface port1
+    next
+    edit Remote_zone
+        set interface VPN-Gate
+    next
+end
+```
+
+Now we can use the zones in the policy:
+```
+config firewall policy
+    edit 1
+        set srcintf Azure_zone Remote_zone
+        set dstintf Remote_zone Azure_zone
+        set action accept
+        set srcaddr all
+        set dstaddr all
+        set schedule always
+        set service ALL
+    next
+end
+```
+
 At this stage, the IPsec tunnels are supposed to be up, but our FortiGate doesn't know that the BGP peering addresses of the VPN Gateway should be reachable by them. We need to tell it by setting up a static route:
 ```
 config firewall address
@@ -383,6 +412,63 @@ config router bgp
     config network
         edit 1
             set prefix 192.168.0.0 255.255.192.0
+        next
+    end
+end
+```
+
+
+### The Standby FortiGate:
+
+The Standby configuration is similar, with one difference - we need to make advertised ASN path artificially longer. We can do it by applying a Route Map:
+```
+config router route-map
+    edit Extend-AS-Path
+        set comments "Artificially make advertised AS Path longer in order to mark this FortiGate as less preferable"
+        config rule
+            edit 1
+                set set-aspath 65000
+            next
+        end
+    next
+end
+```
+
+Now we can apply it to all BGP peerings:
+```
+config router bgp
+    set as 65000
+    set router-id 192.168.1.12
+    set ebgp-multipath enable
+    config neighbor
+        edit 192.168.1.36
+            set ebgp-enforce-multihop enable
+            set description Azure-Route-Server-1
+            set remote-as 65515
+            set route-map-out Extend-AS-Path
+        next
+        edit 192.168.1.37
+            set ebgp-enforce-multihop enable
+            set description Azure-Route-Server-2
+            set remote-as 65515
+            set route-map-out Extend-AS-Path
+        next
+        edit 192.168.0.4
+            set ebgp-enforce-multihop enable
+            set description Azure-VPN-Gateway-1
+            set remote-as 65500
+            set route-map-out Extend-AS-Path
+        next
+        edit 192.168.0.5
+            set ebgp-enforce-multihop enable
+            set description Azure-VPN-Gateway-2
+            set remote-as 65500
+            set route-map-out Extend-AS-Path
+        next
+    end
+    config network
+        edit 1
+            set prefix 192.168.0.0 255.255.0.0
         next
     end
 end

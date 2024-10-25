@@ -189,6 +189,7 @@ As you see, this scheme is very dynamic, but we have to pay the price of:
 - giving up on the distribution of traffic between firewalls, which might affect your network performance (depending on its load);
 - paying for another Azure components, which is the Route Server.
 
+Another unpleasant detail is that despite the fact that Route Server advertises all Spokes' prefixes to the firewalls, it doesn't inject into a Spoke prefixes of other peered Spokes (thus upkeeping the non-transitivity property). But we can get around that by advertising a range from our firewalls covering all our Spokes (for instance, `192.168.0.0/18`).
 
 ![Routing_with_VPN_Gateway_and_NVA_-_Solution_-_BGP_based drawio](https://github.com/user-attachments/assets/c45c9c65-0a7b-4564-996f-39e91b598f0b)
 

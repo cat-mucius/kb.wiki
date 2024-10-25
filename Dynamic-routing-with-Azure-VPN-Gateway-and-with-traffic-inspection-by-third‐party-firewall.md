@@ -298,6 +298,7 @@ end
 ```
 
 It will be configured as `BGP peer IP address` in the `Local Network Gateway` object representing the Fortigate for our VPN Gateway - both its instances will establish BGP connections to this address:
+
 ![image](https://github.com/user-attachments/assets/19bb742a-0812-46c3-91d4-eedd5e44642a)
 
 But the tunnels won't go up until they are referenced by FortiGate's policy. So we need to do this. For better flexibility, we'll wrap logical interfaces by security zones:

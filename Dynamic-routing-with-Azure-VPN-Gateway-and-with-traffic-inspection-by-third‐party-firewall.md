@@ -121,6 +121,7 @@ But what happen if suddenly it will learn such destination? Let's say, one of it
 ## Avoid unpleasant route advertisements
 
 Make sure you control your BGP routing in a way so that a route overlapping with your Spokes' address space will be never advertised. There's no way to apply route filtering to VPN Gateway (although there is for [Virtual WAN](https://learn.microsoft.com/en-us/azure/virtual-wan/route-maps-about)), but maybe you can apply it to your remote sites.
+
 Or, to be on a safe side, just disable BGP and stay with static routes defined on the `Local Network Gateway` objects.
 
 

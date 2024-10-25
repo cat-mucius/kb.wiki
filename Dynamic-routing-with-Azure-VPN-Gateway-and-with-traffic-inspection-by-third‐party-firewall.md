@@ -89,5 +89,5 @@ So why did I call it problematic? Can you figure out what's its Achilles' heel? 
 <br>
 <br>
 <br>
-**Ok, here's the issue:** if any of remote BGP peers will advertise a prefix overlapping with our Spokes' ranges - be it narrow such as `192.168.13.100/32`, `192.168.13.0/24` or wider, then inbound traffic just won't be delivered to corresponding VNETs. If a range covering all our VNETs will be advertised by any of the remotes - then **BOOM**, all our VNETs will be unreachable!
+**Ok, here's the issue:** if any of remote BGP peers will advertise a prefix overlapping with our Spokes' ranges - be it narrow such as `192.168.13.100/32`, `192.168.13.0/24` or wider - then inbound traffic just **won't be delivered to corresponding VNETs**. If a range covering all our VNETs will be advertised by any of the remotes - then **BOOM**, all our VNETs will be unreachable!
 

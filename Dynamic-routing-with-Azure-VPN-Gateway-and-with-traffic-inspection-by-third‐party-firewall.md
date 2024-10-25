@@ -171,6 +171,12 @@ At the same time, ranges from remote networks are learned by Azure networks in t
 - Which advertise them to the Route Server instances;
 - Due to the `UseRemoteGateways` flag enabled on the Spoke, prefixes learned by Route Server are injected into the routing tables of the Spoke's subnets.
 
+But with what "next hop" are they injected with? Not with Route Server IPs - it doesn't actually forward traffic, it's just a BGP route reflector.
+It sets IPs of its BGP peers as "next hops" while redistributing prefixes learned from these peers. If several peers advertise the same prefix with the same ASN path, then all of them will be configured as "next hops" for routes injected into VNETs, and SDN will distribute outbound traffic between them. If some of them advertise them with longer ASN paths than other peers - then their routes just [won't be injected](https://learn.microsoft.com/en-us/azure/route-server/route-server-faq#if-azure-route-server-receives-the-same-route-from-more-than-one-nva-how-does-it-handle-them).
 
+But wait! What about the traffic symmetry? What about the LB?
+Unfortunately, I haven't found any way to ensure the symmetry while keeping the active-active firewall setup. I don't know how to set the "next hop" of the SDN-injected routes to an LB, but even if some trick on the firewalls would allow that - it would be useless, because the inbound traffic would flow directly to firewall instances, not to an LB. So nothing would guarantee that if SDN selects firewall instance A for outbound traffic, then VPN Gateway would also select the same firewall instance A for the returning traffic (or vice versa).
+
+So to my dismay, I had to abandon load-balancing traffic between firewalls, switching to an active-standby scheme.
 
 ![Routing_with_VPN_Gateway_and_NVA_-_Solution_-_BGP_based drawio](https://github.com/user-attachments/assets/5a2f73d2-7d63-4143-8363-e488e837ce5f)

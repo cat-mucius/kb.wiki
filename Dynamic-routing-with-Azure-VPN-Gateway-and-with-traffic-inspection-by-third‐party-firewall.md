@@ -91,3 +91,16 @@ So why did I call it problematic? Can you figure out what's its Achilles' heel? 
 <br>
 **Ok, here's the issue:** if any of remote BGP peers will advertise a prefix overlapping with our Spokes' ranges - be it narrow such as `192.168.13.100/32`, `192.168.13.0/24` or wider - then inbound traffic just **won't be delivered to corresponding VNETs**. If a range covering all our VNETs will be advertised by any of the remotes - then **BOOM**, all our VNETs will be unreachable!
 
+To understand why, we need to dive into how Azure routing works deeper.
+
+Just like with Amazon Transit Gateway we have routing tables of the Gateway itself - separate from routing tables of subnets in the VPCs the Gateway is attached to, the same thing we have in Azure. But much less flexible.
+
+Each VPN Gateway instance is actually a virtual machine that keeps its own routing table, separate from the SDN routing table of its `GatewaySubnet`. Unlike AWS Transit Gateway, it has only one such table and our abilities to control it are limited. The Gateway's table is populated from 4 sources:
+
+1. From VNET peerings (which are not transitive, so only ranges of directly peered VNETS make into the table);
+2. From Azure Route Server, which is a BGP reflector by nature - it can readvertise to the Gateway routes it learned from some 3rd-party NVA (Network Virtual Appliance, such as, say, FortiGate). But this comes with limitations: the Route Server and the Gateway must be placed in the same VNET, the NVA must be placed in the same VNET or in the directly peered one, the Gateway must be configured with ASN `65515`.
+3. By BGP from its VPN peers.
+4. From address ranges defined for `Local Network Gateway` objects representing its IPsec peers. In other words, these are static routes that we can define, pointing to these peers.
+
+But we **cannot** add static routes towards the SDN, the VNETs into Gateway's internal routing table. Alas.
+When we add a UDR into Route Table associated with `GatewaySubnet`, it has no effect on the Gateway's internal table. The UDR applies to packets only **after** they are delivered by the Gateway to the SDN, but it cannot **cause** the Gateway to deliver them.

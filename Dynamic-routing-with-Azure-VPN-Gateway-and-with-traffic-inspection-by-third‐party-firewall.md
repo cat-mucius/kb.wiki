@@ -194,7 +194,7 @@ Another unpleasant detail is that despite the fact that Route Server advertises 
 ![Routing_with_VPN_Gateway_and_NVA_-_Solution_-_BGP_based drawio](https://github.com/user-attachments/assets/91ceccdf-167c-443d-b794-8b3dd156eb34)
 
 
-As a bottom line, we have to choose between a simpler, but more limited and/or requiring more manual work setup that allows load-balancing of traffic - and more complex, but also more dynamic setup, which, unfortunately, requires all traffic flowing via one firewall only at each moment.
+As a bottom line, we have to choose between a simpler, but more limited and/or requiring more manual work setup that allows load-balancing of traffic - and more complex, but also more dynamic setup, which, unfortunately, requires all traffic flowing via one firewall only at each moment. If you have any idea how to combine best features of both - please mail me to [cat@mucius.net](mailto:cat@mucius.net).
 
 
 

@@ -135,4 +135,5 @@ The downside is that now we have to override each Spoke's range by UDR in the `G
 
 This can be prone to errors or require automation. Besides, one VNET can be assigned multiple IP ranges, so the `user-defined routes per route table = 400` limit can be sensitive for large deployments.
 
-![Routing_with_VPN_Gateway_and_NVA_-_Solution_-_UDR_based drawio](https://github.com/user-attachments/assets/c944d129-c756-4b93-b881-6e5e9db8a905)
+
+![Routing_with_VPN_Gateway_and_NVA_-_Solution_-_UDR_based drawio](https://github.com/user-attachments/assets/269e98dc-618f-4c1a-8162-8fe02905d653)

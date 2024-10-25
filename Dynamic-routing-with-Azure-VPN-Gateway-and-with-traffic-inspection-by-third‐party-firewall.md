@@ -11,8 +11,9 @@ This is what I came with:
 Outbound direction - from Spokes to remote networks:
 - Hosts in the Spoke VNETs deliver packets to their default gateway (lowest IP in their subnets) - passing it to Azure SDN;
 - The SDN applies a UDR (User-defined route) in the Route Table(s) attached to their subnets, which tells to deliver the packets to the firewall (or, more specifically, to Azure Load Balancer fronting the firewall instances);
-- the firewall instance delivers the allowed packets back to SDN - to lowest IP of its subnet;
-- This time SDN applies a UDR defined in a Route Table attached to firewall's subnet - telling it to forward outbound traffic to `0.0.0.0/0` via the VPN Gateway
+- the firewall instance has a static route inside its own routing table, telling it to forward traffic for `0.0.0.0/0` to the lowest IP of its subnet - in other words, to deliver them back to the SDN;
+- The `Firewalls-VNET` and `VPN-Gateways-VNET` are peered with the `UseRemoteGateways` (for `Firewalls-VNET`) and `AllowGatewayTransit` (for `VPN-Gateways-VNET`) flags - so every route learned by the VPN Gateway (either dynamically by BGP or statically by IP ranges defined for `Local Network Gateway` objects representing its IPsec peers) will be injected into subnets of `Firewalls-VNET`. Hence SDN will distribute packets destined to these peers between the VPN Gateway instances.
+- Which will send them by IPsec tunnels to the corresponding remote networks.
 
 Inbound direction - from remote networks to Spokes:
 - Traffic from remote networks towards VNETs is accepted by VPN Gateway instances;

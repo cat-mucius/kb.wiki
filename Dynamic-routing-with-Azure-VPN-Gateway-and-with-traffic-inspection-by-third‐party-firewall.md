@@ -108,3 +108,7 @@ When we add a UDR into Route Table associated with `GatewaySubnet`, it has no ef
 As you can see in the scheme above, **neither** of these 4 options apply to Spokes ranges. Why the hell then did I wrote above that VPN Gateway forwards inbound traffic for the Spokes to the SDN?
 
 As I understand, it does it only as a last resort. If the Gateway's instance receives a packet whose destination just cannot be found in its internal routing table, it will forward it to the SDN - most probably, by sending the packet to the lowest IP of `GatewaySubnet`.
+
+
+But what happen if suddenly it will learn such destination? Let's say, one of its remote peers advertises `192.168.0.0/16`. This range is wider than the overall range of our VNETs (`192.168.0.0/18`), so the narrowest one must win, right? Yeah, but the thing is, our Gateway was no idea about these narrower subnets, so it will happily forward VNETs-bound traffic to this peer.
+

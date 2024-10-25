@@ -112,3 +112,4 @@ As I understand, it does it only as a last resort. If the Gateway's instance rec
 
 But what happen if suddenly it will learn such destination? Let's say, one of its remote peers advertises `192.168.0.0/16`. This range is wider than the overall range of our VNETs (`192.168.0.0/18`), so the narrowest one must win, right? Yeah, but the thing is, our Gateway was no idea about these narrower subnets, so it will happily forward VNETs-bound traffic to this peer.
 
+![Routing_with_VPN_Gateway_and_NVA_-_UDR-based_routing_-_problem_demo drawio](https://github.com/user-attachments/assets/638e70af-3cda-434d-b682-4cc493389b3b)

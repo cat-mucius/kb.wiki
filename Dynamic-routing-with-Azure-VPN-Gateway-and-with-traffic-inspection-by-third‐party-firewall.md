@@ -113,3 +113,25 @@ As I understand, it does it only as a last resort. If the Gateway's instance rec
 But what happen if suddenly it will learn such destination? Let's say, one of its remote peers advertises `192.168.0.0/16`. This range is wider than the overall range of our VNETs (`192.168.0.0/18`), so the narrowest one must win, right? Yeah, but the thing is, our Gateway was no idea about these narrower subnets, so it will happily forward VNETs-bound traffic to this peer.
 
 ![Routing_with_VPN_Gateway_and_NVA_-_UDR-based_routing_-_problem_demo drawio](https://github.com/user-attachments/assets/638e70af-3cda-434d-b682-4cc493389b3b)
+
+----
+
+# H1 Solutions
+
+## Avoid unpleasant route advertisements
+
+Make sure you control your BGP routing in a way so that a route overlapping with your Spokes' address space will be never advertised. There's no way to apply route filtering to VPN Gateway (although there is for [Virtual WAN](https://learn.microsoft.com/en-us/azure/virtual-wan/route-maps-about)), but maybe you can apply it to your remote sites.
+Or, to be on a safe side, just disable BGP and stay with static routes defined on the `Local Network Gateway` objects.
+
+
+## Use single Hub VNET with overriding UDRs for each Spoke:
+
+Here we place both VPN Gateway and the firewalls with their LB in the same VNET and configure peerings between this VNET and all Spokes (with `AllowTransitGateway` flag set for the Hub and with `UseRemoteGateways` flag set for the Spokes).
+
+While the fact of a peering updates the SDN-level routing tables of both its sides with the IP range of the other side - these flags also update the internal routing table of the VPN Gateway itself with the ranges of all peered VNETs. Now our Gateway is aware of them, so learning a wider range from remote BGP peers doesn't constitute a problem.
+
+The downside is that now we have to override each Spoke's range by UDR in the `GatewaySubnet` Route Table - otherwise its inbound traffic will bypass our firewalls, while the outbound traffic won't, so communication will fail.
+
+This can be prone to errors or require automation. Besides, one VNET can be assigned multiple IP ranges, so the `user-defined routes per route table = 400` limit can be sensitive for large deployments.
+
+![Routing_with_VPN_Gateway_and_NVA_-_Solution_-_UDR_based drawio](https://github.com/user-attachments/assets/c944d129-c756-4b93-b881-6e5e9db8a905)

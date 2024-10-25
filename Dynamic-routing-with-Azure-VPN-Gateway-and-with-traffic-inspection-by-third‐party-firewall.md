@@ -195,3 +195,106 @@ Another unpleasant detail is that despite the fact that Route Server advertises 
 
 
 As a bottom line, we have to choose between a simpler, but more limited and/or requiring more manual work setup that allows load-balancing of traffic - and more complex, but also more dynamic setup, which, unfortunately, requires all traffic flowing via one firewall only at each moment.
+
+
+
+***
+
+***
+
+## Firewalls configuration - in case of FortiGates
+
+I've built my proof-of-concept setup using one-legged FortiGate VMs as a firewalls.
+Here's their configuration, step by step. I show the settings on the 1st FortiGate - their are similar for both FortiGates in all details, except the Route Map - see below.
+
+Configuration of a NIC (might also be left with `set mode dhcp` - we reserve the static IP on SDN level, in Azure network card IP configuration):
+```
+config system interface
+    edit port1
+        set vdom root
+        set ip 192.168.1.11 255.255.255.0
+        set allowaccess ping https ssh http
+        set type physical
+    next
+end
+```
+
+Setting the SDN (the lowest IP of `Firewalls-subnet = 192.168.1.0/27`) as a default gateway:
+```
+config router static
+    edit 1
+        set gateway 192.168.1.1
+        set device port1
+    next
+end
+```
+
+Setting IPsec tunnels to VPN Gateway instances (after peering `Firewalls-VNET` with `VPN-Gateways-VNET`).
+Note that the Gateway's private IPs used for IPsec tunnels (`192.168.0.6` & `192.168.0.7`) are different from IPs used for BGP peerings (`192.168.0.4` & `192.168.0.5`):
+```
+config vpn ipsec phase1-interface
+    edit VPN-Gate-1
+        set interface port1
+        set ike-version 2
+        set keylife 28800
+        set peertype any
+        set net-device disable
+        set aggregate-member enable
+        set proposal aes256-sha256
+        set dhgrp 2
+        set remote-gw 192.168.0.6
+        set psksecret <pre-shared-key>
+    next
+    edit VPN-Gate-2
+        set interface port1
+        set ike-version 2
+        set keylife 28800
+        set peertype any
+        set net-device disable
+        set aggregate-member enable
+        set proposal aes256-sha256
+        set dhgrp 2
+        set remote-gw 192.168.0.7
+        set psksecret <pre-shared-key>
+    next
+end
+config vpn ipsec phase2-interface
+    edit VPN-Gate-1
+        set phase1name VPN-Gate-1
+        set proposal aes256-sha256
+        set dhgrp 2
+        set keylifeseconds 27000
+    next
+    edit VPN-Gate-2
+        set phase1name VPN-Gate-2
+        set proposal aes256-sha256
+        set dhgrp 2
+        set keylifeseconds 27000
+    next
+end
+```
+
+We set up two tunnels, but unite them into a one "[IPsec aggregate](https://docs.fortinet.com/document/fortigate/6.2.16/cookbook/779544/ipsec-aggregate-for-redundancy-and-traffic-load-balancing)":
+```
+config system ipsec-aggregate
+    edit VPN-Gate
+        set member VPN-Gate-1 VPN-Gate-2
+    next
+end
+```
+
+This will bring a new logical interface inside the FortiGate, named after the aggregate. All's left is just to configure an IP for it:
+```
+config system interface
+    edit VPN-Gate
+        set vdom root
+        set ip 169.254.255.10 255.255.255.255
+        set allowaccess ping
+        set type tunnel
+    next
+end
+```
+
+It will be configured as `BGP peer IP address` in the `Local Network Gateway` object representing the Fortigate for our VPN Gateway:
+![image](https://github.com/user-attachments/assets/19bb742a-0812-46c3-91d4-eedd5e44642a)
+

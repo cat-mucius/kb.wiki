@@ -143,4 +143,34 @@ This can be prone to errors or require automation. Besides, one VNET can be assi
 
 ## Use BGP and Azure Route Server:
 
+As said above, VPN Gateway is able to learn routes by BGP only in two ways:
+- by iBGP - from Azure Route Server,
+- by eBGP - from its IPsec VPN peers.
+
+Route Server is also able to learn ranges of VNETs peered with the VNET it's placed into. So let's just place it in the Hub VNET and peer it with VPN Gateway, right? Nope. For this, VPN Gateway must also reside in the Hub VNET - and then we're meeting a problem of `GatewaySubnet` getting Spokes' ranges injected in its routing table and inbound traffic bypassing the firewalls again.
+Besides, this would also require the Gateway to have the same ASN as the Route Server - `65515` - and this is just not our case.
+
+But! Our firewalls can speak BGP - and IPsec as well! So we can peer them with Route Server on one hand, and with the VPN Gateway - on another! Nothing prevents us establishing IPsec tunnels internally between the firewalls and the Gateway's instances, when the Gateway resides in a separate VNET - to avoid Spokes' ranges injection into `GatewaySubnet` In fact, we have even two ways of setting these tunnels:
+- by attaching public IPs to our firewalls - then tunnels can be established with public IPs of VPN Gateway instances (which always exist);
+- or even simpler - we can peer `Firewalls-VNET` with `VPN-Gateways-VNET` and enable the "[Gateway Private IPs = Enabled](https://learn.microsoft.com/en-us/azure/vpn-gateway/site-to-site-vpn-private-peering)" option of the VPN Gateway. This would allocate two dedicated private IPs from `GatewaySubnet` - one per instance - for such connections.
+
+So:
+- Azure Route Server is deployed in `Firewalls-VNET`;
+- Full-mesh BGP peering is established between its instances and the firewall instances (4 peerings at minimum, if two firewalls are in use);
+- Full-mesh BGP-over-IPsec peerings are established between the firewalls instances and both VPN Gateway instances (4 peerings at minimum, if two firewalls are in use);
+
+Now, when a new Spoke VNET is peered with `Firewalls-VNET`, its ranges are advertised to the rest of the network in the following way:
+- Its ranges are learned by the Route Server instances;
+- Which are advertised to firewalls;
+- Which in turn advertise them to VPN Gateway instances;
+- Which in turne advertise them to remote BGP peers.
+
+At the same time, ranges from remote networks are learned by Azure networks in this way:
+- VPN Gateway instances learn them from its remote BGP peers;
+- And advertise them to firewalls;
+- Which advertise them to the Route Server instances;
+- Due to the `UseRemoteGateways` flag enabled on the Spoke, prefixes learned by Route Server are injected into the routing tables of the Spoke's subnets.
+
+
+
 ![Routing_with_VPN_Gateway_and_NVA_-_Solution_-_BGP_based drawio](https://github.com/user-attachments/assets/5a2f73d2-7d63-4143-8363-e488e837ce5f)

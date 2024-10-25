@@ -104,3 +104,7 @@ Each VPN Gateway instance is actually a virtual machine that keeps its own routi
 
 But we **cannot** add static routes towards the SDN, the VNETs into Gateway's internal routing table. Alas.
 When we add a UDR into Route Table associated with `GatewaySubnet`, it has no effect on the Gateway's internal table. The UDR applies to packets only **after** they are delivered by the Gateway to the SDN, but it cannot **cause** the Gateway to deliver them.
+
+As you can see in the scheme above, **neither** of these 4 options apply to Spokes ranges. Why the hell then did I wrote above that VPN Gateway forwards inbound traffic for the Spokes to the SDN?
+
+As I understand, it does it only as a last resort. If the Gateway's instance receives a packet whose destination just cannot be found in its internal routing table, it will forward it to the SDN - most probably, by sending the packet to the lowest IP of `GatewaySubnet`.

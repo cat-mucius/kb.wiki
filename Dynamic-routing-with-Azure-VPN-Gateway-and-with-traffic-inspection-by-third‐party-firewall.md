@@ -116,7 +116,7 @@ But what happen if suddenly it will learn such destination? Let's say, one of it
 
 ----
 
-# H1 Solutions
+# Solutions
 
 ## Avoid unpleasant route advertisements
 

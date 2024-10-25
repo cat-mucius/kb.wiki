@@ -179,4 +179,17 @@ Unfortunately, I haven't found any way to ensure the symmetry while keeping the 
 
 So to my dismay, I had to abandon load-balancing traffic between firewalls, switching to an active-standby scheme.
 
-![Routing_with_VPN_Gateway_and_NVA_-_Solution_-_BGP_based drawio](https://github.com/user-attachments/assets/5a2f73d2-7d63-4143-8363-e488e837ce5f)
+It's done by utilizing a century-old trick of [BGP path prepending](https://networklessons.com/bgp/how-to-configure-bgp-as-path-prepending). The firewall we designate as Active advertises routes to its neighbors - both to VPN Gateway instances as well as to Route Server instances - while prepending its ASN once to their path. The Standby firewall, however, prepends it twice - thus marking itself as less preferable both to VPN Gateway and to the SDN. As a result, prefixes injected into Spoke VNETs will have only IP of the Active firewall as their "next hop".
+
+In case the Standby firewall fails or restores, nothing chanes for the traffic.
+In case the Active firewall fails, it stops advertising, its routes are cleared from routing tables of the VPN Gateway and of the SDN and replaced by routes advertised by the Standby. So failover occurs and traffic now flows via the Standby (which is now actually Active).
+If the former Active firewall returns to action, then a failback occurs - it now advertises the shorter ASN pathes, so both VPN Gateway and the SDN now prefer it. The former Standby firewall becomes Standby again.
+
+As you see, this scheme is very dynamic, but we have to pay the price of:
+- giving up on the distribution of traffic between firewalls, which might affect your network performance (depending on its load);
+- paying for another Azure components, which is the Route Server.
+
+![Routing_with_VPN_Gateway_and_NVA_-_Solution_-_BGP_based drawio](https://github.com/user-attachments/assets/a1d6b042-9f5e-4ebf-a00f-d7faf356cc5d)
+
+
+As a bottom line, we have to choose between a simpler, but more limited and/or requiring more manual work setup that allows load-balancing of traffic - and more complex, but also more dynamic setup, which, unfortunately, requires all traffic flowing via one firewall only at each moment.

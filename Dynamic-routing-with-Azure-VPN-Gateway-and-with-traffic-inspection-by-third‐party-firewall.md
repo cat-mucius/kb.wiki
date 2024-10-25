@@ -189,7 +189,8 @@ As you see, this scheme is very dynamic, but we have to pay the price of:
 - giving up on the distribution of traffic between firewalls, which might affect your network performance (depending on its load);
 - paying for another Azure components, which is the Route Server.
 
-![Routing_with_VPN_Gateway_and_NVA_-_Solution_-_BGP_based drawio](https://github.com/user-attachments/assets/a1d6b042-9f5e-4ebf-a00f-d7faf356cc5d)
+
+![Routing_with_VPN_Gateway_and_NVA_-_Solution_-_BGP_based drawio](https://github.com/user-attachments/assets/c45c9c65-0a7b-4564-996f-39e91b598f0b)
 
 
 As a bottom line, we have to choose between a simpler, but more limited and/or requiring more manual work setup that allows load-balancing of traffic - and more complex, but also more dynamic setup, which, unfortunately, requires all traffic flowing via one firewall only at each moment.

@@ -17,6 +17,7 @@ This is what I came up with:
 4. The `Firewalls-VNET` and `VPN-Gateways-VNET` are peered with the `UseRemoteGateways` (for `Firewalls-VNET`) and `AllowGatewayTransit` (for `VPN-Gateways-VNET`) flags - so every route learned by the VPN Gateway (either dynamically by BGP or statically by IP ranges defined for `Local Network Gateway` objects representing its IPsec peers) will be injected into subnets of `Firewalls-VNET`. Hence SDN will distribute packets destined to these peers between the VPN Gateway instances.
 5. Which will send them by IPsec tunnels to the corresponding remote networks.
 
+<br>
 
 **Inbound direction - from remote networks to Spokes:**
 1. Traffic from remote networks towards VNETs is accepted by VPN Gateway instances;
@@ -25,6 +26,10 @@ This is what I came up with:
 4. The firewall inspects the traffic and delivers the allowed ones back to SDN (by forwarding them to lowest IP of the subnet it's deployed in, let's say `192.168.1.1`);
 5. The SDN delivers the traffic to its destination (be it VM, App Service, etc.).
 
+----
+
+**Notes:**
+<br>
 
 **You might ask:** why do you need the VPN Gateway in the first place? don't your firewalls know IPsec? Sure they know; but the thing with firewalls is that they are stateful and require traffic symmetry. There is no guarantee that packets sent into tunnel towards a remote network by firewall instance A will be replied by packets arriving also to instance A - they might as well end up at B, which won't know what to do with them and will drop them.
 This can be solved by workarounds like SNAT, but they are pretty ugly.
@@ -36,6 +41,7 @@ First, due to VPN Gateway - its instances are stateless, so we don't care on whi
 Second, due to the Azure LB. Both Spoke VNETs and the VPN Gateway instances forward packets to the same LB frontend IP address. To select a backend server (a firewall), the LB will apply a calculation taking in account the source & destination IP - but not their order. Hence, packet in one direction (`src=192.168.11.101,dst=10.10.10.22`) will be forwarded to the same firewall as a packet in the opposite direction (`src=10.10.10.22,dst=192.168.11.101`), so the firewall would be able to correlate them and inspect the traffic properly.
 
 
+<br>
 
 **Another question that might come to mind is:** why not place the firewalls and the VPN Gateway in the same "Hub" VNET? Why separate them?
 The answer is that if we do that, then the routing table of `GatewaySubnet` will be automatically populated with prefixes of each Spoke VNET:
@@ -57,4 +63,31 @@ To get around this, we'll need to set up a separate overriding UDR in the Route 
 ```
 According to [documentation](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/azure-subscription-service-limits#azure-resource-manager-virtual-networking-limits), `virtual network peerings per virtual network = 500`, while `user-defined routes per route table = 400`, so you can see the problem.
 
-Of course, partically it's can be solved by automation - the same script can add a new Spoke and the UDR for it; but still I preferred to keep things simple and just placed the VPN Gateway in a VNET not peered with the Spokes. As you remember, VNET peering isn't transitive, so this VNET doesn't know any Spokes' address ranges - so I can keep my generic `192.168.0.0/18` UDR.
+Of course, partically it can be solved by automation - the same script can add a new Spoke and the UDR for it; but still I preferred to keep things simple and just placed the VPN Gateway in a VNET not peered with the Spokes. As you remember, VNET peering isn't transitive, so this VNET doesn't know any Spokes' address ranges - so I can keep my generic `192.168.0.0/18` UDR.
+
+----
+
+This setup works. Actually, it's pretty cool. :-)
+So why did I call it problematic? Can you figure out what's its Achilles' heel? :-)
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+**Ok, here's the issue:** if any of remote BGP peers will advertise a prefix overlapping with our Spokes' ranges - be it narrow such as `192.168.13.100/32`, `192.168.13.0/24` or wider, then inbound traffic just won't be delivered to corresponding VNETs. If a range covering all our VNETs will be advertised by any of the remotes - then **BOOM**, all our VNETs will be unreachable!
+

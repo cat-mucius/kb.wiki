@@ -94,7 +94,7 @@ So why did I call it problematic? Can you figure out what's its Achilles' heel? 
 
 To understand why, we need to dive into how Azure routing works deeper.
 
-Just like with Amazon Transit Gateway we have routing tables of the Gateway itself - separate from routing tables of subnets in the VPCs the Gateway is attached to, the same thing we have in Azure. But much less flexible.
+Just like with Amazon Transit Gateway we have routing tables of the Gateway itself - separate from routing tables of subnets in the VPCs the Gateway is attached to - the same thing we have in Azure. But much less flexible.
 
 Each VPN Gateway instance is actually a virtual machine that keeps its own routing table, separate from the SDN routing table of its `GatewaySubnet`. Unlike AWS Transit Gateway, it has only one such table and our abilities to control it are limited. The Gateway's table is populated from 4 sources:
 

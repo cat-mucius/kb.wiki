@@ -402,6 +402,7 @@ end
 config router static
     edit 3
         set device port1
+        set gateway 192.168.1.1
         set dstaddr Spoke-VNETs-range
     next
 end

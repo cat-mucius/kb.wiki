@@ -231,6 +231,66 @@ config router static
 end
 ```
 
+Besides, let's set most concrete and specific `/32` routes for important addresses we need to communicate with - the Route Server instances and the VPN Gateway instances - to avoid them being overriden accidentally by other routes:
+```
+config firewall address
+    edit "VPN-Gate-1-IPsec"
+        set allow-routing enable
+        set subnet 192.168.0.6 255.255.255.255
+    next
+    edit "VPN-Gate-2-IPsec"
+        set allow-routing enable
+        set subnet 192.168.0.7 255.255.255.255
+    next
+    edit "VPN-Gate-1-BGP"
+        set allow-routing enable
+        set subnet 192.168.0.4 255.255.255.255
+    next
+    edit "VPN-Gate-2-BGP"
+        set allow-routing enable
+        set subnet 192.168.0.5 255.255.255.255
+    next
+    edit "ASR-1-BGP"
+        set allow-routing enable
+        set subnet 192.168.1.36 255.255.255.255
+    next
+    edit "ASR-2-BGP"
+        set allow-routing enable
+        set subnet 192.168.1.37 255.255.255.255
+    next
+end
+config firewall addrgrp
+    edit "VPN-Gate-IPsec"
+        set allow-routing enable
+        set member "VPN-Gate-1-IPsec" "VPN-Gate-2-IPsec"
+    next
+    edit "VPN-Gate-BGP"
+        set allow-routing enable
+        set member "VPN-Gate-1-BGP" "VPN-Gate-2-BGP"
+    next
+    edit "ASR-BGP"
+        set allow-routing enable
+        set member "ASR-1-BGP" "ASR-2-BGP"
+    next
+end
+config router static
+    edit 1
+        set gateway 192.168.1.1
+        set device "port1"
+    next
+    edit 2
+        set gateway 192.168.1.1
+        set device "port1"
+        set dstaddr "ASR-BGP"
+    next
+    edit 3
+        set gateway 192.168.1.1
+        set device "port1"
+        set dstaddr "VPN-Gate-IPsec"
+    next
+end
+```
+
 Setting IPsec tunnels to VPN Gateway instances (after peering `Firewalls-VNET` with `VPN-Gateways-VNET`).
 Note that the Gateway's private IPs used for IPsec tunnels (`192.168.0.6` & `192.168.0.7`) are different from IPs used for BGP peerings (`192.168.0.4` & `192.168.0.5`):
 ```
@@ -328,26 +388,10 @@ config firewall policy
 end
 ```
 
-At this stage, the IPsec tunnels are supposed to be up, but our FortiGate doesn't know that the BGP peering addresses of the VPN Gateway should be reachable by them. We need to tell it by setting up a static route:
+At this stage, the IPsec tunnels are supposed to be up, but our FortiGate doesn't know that the BGP peering addresses of the VPN Gateway should be reachable by them. We need to tell it by setting up a static route towards the `VPN-Gate-BGP` address group configured above:
 ```
-config firewall address
-    edit VPN-Gate-1-BGP
-        set allow-routing enable
-        set subnet 192.168.0.4 255.255.255.255
-    next
-    edit VPN-Gate-2-BGP
-        set allow-routing enable
-        set subnet 192.168.0.5 255.255.255.255
-    next
-end
-config firewall addrgrp
-    edit VPN-Gate-BGP
-        set allow-routing enable
-        set member VPN-Gate-1-BGP VPN-Gate-2-BGP
-    next
-end
 config router static
-    edit 2
+    edit 4
         set device VPN-Gate
         set dstaddr VPN-Gate-BGP
     next
@@ -400,7 +444,7 @@ config firewall address
     next
 end
 config router static
-    edit 3
+    edit 5
         set device port1
         set gateway 192.168.1.1
         set dstaddr Spoke-VNETs-range

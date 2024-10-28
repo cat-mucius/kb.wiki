@@ -234,59 +234,59 @@ end
 Besides, let's set most concrete and specific `/32` routes for important addresses we need to communicate with - the Route Server instances and the VPN Gateway instances - to avoid them being overriden accidentally by other routes:
 ```
 config firewall address
-    edit "VPN-Gate-1-IPsec"
+    edit VPN-Gate-1-IPsec
         set allow-routing enable
         set subnet 192.168.0.6 255.255.255.255
     next
-    edit "VPN-Gate-2-IPsec"
+    edit VPN-Gate-2-IPsec
         set allow-routing enable
         set subnet 192.168.0.7 255.255.255.255
     next
-    edit "VPN-Gate-1-BGP"
+    edit VPN-Gate-1-BGP
         set allow-routing enable
         set subnet 192.168.0.4 255.255.255.255
     next
-    edit "VPN-Gate-2-BGP"
+    edit VPN-Gate-2-BGP
         set allow-routing enable
         set subnet 192.168.0.5 255.255.255.255
     next
-    edit "ASR-1-BGP"
+    edit ASR-1-BGP
         set allow-routing enable
         set subnet 192.168.1.36 255.255.255.255
     next
-    edit "ASR-2-BGP"
+    edit ASR-2-BGP
         set allow-routing enable
         set subnet 192.168.1.37 255.255.255.255
     next
 end
 config firewall addrgrp
-    edit "VPN-Gate-IPsec"
+    edit VPN-Gate-IPsec
         set allow-routing enable
-        set member "VPN-Gate-1-IPsec" "VPN-Gate-2-IPsec"
+        set member VPN-Gate-1-IPsec VPN-Gate-2-IPsec
     next
-    edit "VPN-Gate-BGP"
+    edit VPN-Gate-BGP
         set allow-routing enable
-        set member "VPN-Gate-1-BGP" "VPN-Gate-2-BGP"
+        set member VPN-Gate-1-BGP VPN-Gate-2-BGP
     next
-    edit "ASR-BGP"
+    edit ASR-BGP
         set allow-routing enable
-        set member "ASR-1-BGP" "ASR-2-BGP"
+        set member ASR-1-BGP ASR-2-BGP
     next
 end
 config router static
     edit 1
         set gateway 192.168.1.1
-        set device "port1"
+        set device port1
     next
     edit 2
         set gateway 192.168.1.1
-        set device "port1"
-        set dstaddr "ASR-BGP"
+        set device port1
+        set dstaddr ASR-BGP
     next
     edit 3
         set gateway 192.168.1.1
-        set device "port1"
-        set dstaddr "VPN-Gate-IPsec"
+        set device port1
+        set dstaddr VPN-Gate-IPsec
     next
 end
 ```

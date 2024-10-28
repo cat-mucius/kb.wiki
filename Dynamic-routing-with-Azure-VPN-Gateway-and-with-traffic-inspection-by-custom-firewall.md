@@ -290,9 +290,12 @@ config router static
     next
 end
 ```
+Static route for `VPN-Gate-BGP` will be configured later, when we'll have a logical interface representing the IPsec tunnels.
+ 
+Now we should peer `Firewalls-VNET` with `VPN-Gateways-VNET` (without the `UseRemoteGateways` & `AllowGatewayTransit` flags - we can't use them with Route Server on one side and with VPN Gateway on another).
 
-Setting IPsec tunnels to VPN Gateway instances (after peering `Firewalls-VNET` with `VPN-Gateways-VNET`).
-Note that the Gateway's private IPs used for IPsec tunnels (`192.168.0.6` & `192.168.0.7`) are different from IPs used for BGP peerings (`192.168.0.4` & `192.168.0.5`):
+After this we can set up the IPsec tunnels.
+Note that the Gateway's private IPs used for the tunnels (`192.168.0.6` & `192.168.0.7`) are different from IPs used for BGP peerings (`192.168.0.4` & `192.168.0.5`):
 ```
 config vpn ipsec phase1-interface
     edit VPN-Gate-1

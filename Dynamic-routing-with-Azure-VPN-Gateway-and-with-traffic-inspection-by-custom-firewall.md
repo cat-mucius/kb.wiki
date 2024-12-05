@@ -191,7 +191,8 @@ As you see, this scheme is very dynamic, but we have to pay the price of:
 
 Another unpleasant detail is that despite the fact that Route Server advertises all Spokes' prefixes to the firewalls, it doesn't inject into a Spoke prefixes of other peered Spokes (thus upkeeping the non-transitivity property). But we can get around that by advertising a range from our firewalls covering all our Spokes (for instance, `192.168.0.0/18`).
 
-![Routing_with_VPN_Gateway_and_NVA_-_Solution_-_BGP_based drawio](https://github.com/user-attachments/assets/91ceccdf-167c-443d-b794-8b3dd156eb34)
+
+![Routing_with_VPN_Gateway_and_NVA_-_Solution_-_BGP_based drawio](https://github.com/user-attachments/assets/c6578f13-d13a-4829-b641-2e9b51c309c7)
 
 
 As a bottom line, we have to choose between a simpler, but more limited and/or requiring more manual work setup that allows load-balancing of traffic - and more complex, but also more dynamic setup, which, unfortunately, requires all traffic flowing via one firewall only at each moment. If you have any idea how to combine best features of both - please mail me to [cat@mucius.net](mailto:cat@mucius.net).

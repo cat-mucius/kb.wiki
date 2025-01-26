@@ -1,6 +1,6 @@
 ### The problem
 
-Let's say, we want to run a firewall as a virtual machine in a VMware environment (maybe a vCloud Director-based cloud, maybe just on our own ESXi servers) and attach a large number of virtual networks to it. So our firewall (say, FortiGate) would segregate and inspect traffic exchanged between these networks.
+Let's say, we want to run a firewall as a 3rd-party virtual machine in a VMware environment (maybe a vCloud Director-based cloud, maybe just on our own ESXi servers) and attach a large number of virtual networks to it. So our firewall (say, FortiGate) would segregate and inspect traffic exchanged between these networks.
 
 One problem with that: every virtual machine is limited by VMware [to 10 network interfaces only](https://configmax.broadcom.com/guest?vmwareproduct=vSphere&release=vSphere%208.0&categories=3-8,1-0,4-0,5-10,5-9,6-0,7-0,8-0,9-0,10-0,11-0,2-0,70-58,71-0), and our firewall is no exception to this.
 

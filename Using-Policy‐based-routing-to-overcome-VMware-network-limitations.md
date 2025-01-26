@@ -9,6 +9,8 @@ One problem with that: every virtual machine is limited by VMware [to 10 network
 - use a 10th NIC to attach a network, which will host router VMs, each of which can be attached up to 9 additional networks. Let's call it "firewall uplink network".
 - configure these routers to deliver any traffic leaving any of their networks to our firewall for inspection.
 
+![Overcoming_VMware_10_NICs_limitation_-_One_extended_network drawio](https://github.com/user-attachments/assets/84d2dcc2-9eaf-40ea-ba75-759acf17ab98)
+
 This means that our firewall will see traffic from any of these additional networks as arriving to the same port. Which in turn means we won't be able to use ports or "security zones" (that work as "wrappers" for ports) in firewall policies regulating trafffic between these networks. However, we still can rely on source & destination IP addresses.
 
 But what happens if a host in network A attached to a router VM wants to talk to host in network B attached to the same router? How can we make this router to forward their traffic to the firewall rather than pass it between these networks directly?

@@ -40,7 +40,7 @@ Reboot the machine, make sure it indeed works a normal router exchanging traffic
 Now, let's implement our custom, policy-based, routing logic.
 We'll do it this way:
 
-- Packet coming from the uplink network will be forwarded according to normal routing table of our Linux VM; this table contains entries for all regular networks attached to the router:
+- Packet coming from the uplink network will be forwarded according to normal routing table of our Linux VM named `main`; this table contains entries for all regular networks attached to the router:
 ```
 192.168.11.0/24 - directly connected
 192.168.12.0/24 - directly connected
@@ -50,65 +50,62 @@ We'll do it this way:
 0.0.0.0/0 - via 192.168.10.254
 ```
 
-First, add an entry for this table to the `/etc/iproute2/rt_tables` file (the number `100` is arbitrary):
+#### Adding custom routing table
+
+Add an entry for this table to the `/etc/iproute2/rt_tables` file (the number `100` is arbitrary):
 ```
 100 To_Outside_via_FortiGate
 ```
 Reboot the VM, just in case.
 
+<br>
+
+#### Setting IP routes:
+
 Now, we use [NetworkManager](https://networkmanager.dev) to add the entry to this custom table, saying that the firewall should be reached from the `ens192` interface.
-Note the `+` sign. It means we are not replacing the regular "default gateway" entry in the main routing table, but only adding another one in another table.
+Note the `+` sign. It means we are not replacing the regular "default gateway" entry in the `main` routing table, but only adding another one in another table.
 ```
-# nmcli connection modify ens192 ipv4.routes "0.0.0.0/0 192.168.250.254"
-# nmcli connection modify ens192 +ipv4.routes "0.0.0.0/0 192.168.250.254 table=200"
+# nmcli connection modify ens192 ipv4.routes "0.0.0.0/0 192.168.10.254"
+# nmcli connection modify ens192 +ipv4.routes "0.0.0.0/0 192.168.10.254 table=100"
+
 # nmcli connection show ens192 | grep ipv4.routes
-ipv4.routes:                            { ip = 0.0.0.0/0, nh = 192.168.250.254 }; { ip = 0.0.0.0/0, nh = 192.168.250.254 table=200 }
+ipv4.routes:                            { ip = 0.0.0.0/0, nh = 192.168.10.254 }; { ip = 0.0.0.0/0, nh = 192.168.10.254 table=100 }
+# nmcli connection show ens224 | grep ipv4.routes
+ipv4.routes: 
+# nmcli connection show ens256 | grep ipv4.routes
+ipv4.routes:                            --
 ```
+
 Result:
 ```
+# ip route show table main
+default via 192.168.10.254 dev ens192 proto static metric 100
+192.168.10.0/24 dev ens192 proto kernel scope link src 192.168.10.1 metric 100
+192.168.11.0/24 dev ens224 proto kernel scope link src 192.168.11.1 metric 101
+192.168.12.0/24 dev ens256 proto kernel scope link src 192.168.12.1 metric 102
+
 # ip route show table To_Outside_via_FortiGate
-default via 192.168.250.254 dev ens192 proto static metric 100
-192.168.250.254 dev ens192 proto static scope link metric 100
+default via 192.168.10.254 dev ens192 proto static metric 100
+192.168.10.254 dev ens192 proto static scope link metric 100
 ```
 
+#### Setting IP rules:
 
-
+Now all's left is to make packets arriving to interfaces of regular networks to be handled by our custom `To_Outside_via_FortiGate` table:
 ```
-nmcli connection modify ens224 ipv4.routing-rules "priority 201 from 192.168.201.0/24 iif ens224 lookup 200"
-nmcli connection modify ens256 ipv4.routing-rules "priority 202 from 192.168.202.0/24 iif ens256 lookup 200"
-```
-
-Routes assigned to interfaces:
-```
-[root@localhost /]# nmcli connection show ens192 | grep ipv4.routes
-ipv4.routes:                            { ip = 0.0.0.0/0, nh = 192.168.250.254 }; { ip = 0.0.0.0/0, nh = 192.168.250.254 table=200 }
-[root@localhost /]# nmcli connection show ens256 | grep ipv4.routes
-ipv4.routes:                            --
-[root@localhost /]# nmcli connection show ens224 | grep ipv4.routes
-ipv4.routes:            
+nmcli connection modify ens224 ipv4.routing-rules "priority 11 from 192.168.11.0/24 iif ens224 lookup 100"
+nmcli connection modify ens256 ipv4.routing-rules "priority 12 from 192.168.12.0/24 iif ens256 lookup 100"
 ```
 
-The `To_Outside_via_FortiGate` route table:
+Result:
 ```
-[root@localhost /]# ip route show table 200
-default via 192.168.250.254 dev ens192 proto static metric 100
-192.168.250.254 dev ens192 proto static scope link metric 100
-
-```
-
-Routing rules assigned to interfaces:
-```
-[root@localhost /]# nmcli connection show ens192 | grep ipv4.routing-rules
-ipv4.routing-rules:   
-[root@localhost /]# nmcli connection show ens224 | grep ipv4.routing-rules
-ipv4.routing-rules:                     priority 201 from 192.168.201.0/24 iif ens224 table 200
-[root@localhost /]# nmcli connection show ens256 | grep ipv4.routing-rules
-ipv4.routing-rules:                     priority 202 from 192.168.202.0/24 iif ens256 table 200
 
 [root@localhost /]# ip rule list
 0:      from all lookup local
-201:    from 192.168.201.0/24 iif ens224 lookup To_Outside_via_FortiGate
-202:    from 192.168.202.0/24 iif ens256 lookup To_Outside_via_FortiGate
+11:    from 192.168.11.0/24 iif ens224 lookup To_Outside_via_FortiGate
+12:    from 192.168.12.0/24 iif ens256 lookup To_Outside_via_FortiGate
 32766:  from all lookup main
 32767:  from all lookup default
 ```
+
+Reboot the VM, use `tcpdump` to verify that the traffic between hosts in different networks indeed flows via our firewall.

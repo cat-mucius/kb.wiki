@@ -114,4 +114,39 @@ Result:
 32767:  from all lookup default
 ```
 
-Reboot the VM, use `tcpdump` to verify that the traffic between hosts in different networks indeed flows via our firewall.
+Reboot the VM.
+
+#### Setting routes on the firewall
+
+Of course, we should tell our firewall which networks reside behind each such router. We can just use static routes (or we can run some dynamic protocol between our firewall and the routers).
+On FortiGate, the routes will look like this:
+```
+config firewall address
+    edit Network_11
+        set subnet 192.168.11.0/24
+        set allow-routing enable
+    next
+    edit Network_12
+        set subnet 192.168.12.0/24
+        set allow-routing enable
+    next
+end
+config firewall addrgrp
+    edit Networks_behind_router_001
+        set member Network_11 Network_12
+        set allow-routing enable
+    next
+end
+config router static
+    edit 0
+        set dstaddr Networks_behind_router_001
+        set gateway 192.168.10.1
+        set device port10
+    next
+end
+```
+
+
+#### Verification
+
+Use `tcpdump` on the router VM or `diagnose sniffer packet` on the FortiGate to verify that the traffic between hosts in different networks indeed flows via our firewall.

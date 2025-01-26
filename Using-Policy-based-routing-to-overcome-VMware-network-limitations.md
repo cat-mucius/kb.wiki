@@ -105,7 +105,6 @@ nmcli connection modify ens256 ipv4.routing-rules "priority 12 from 192.168.12.0
 
 Result:
 ```
-
 # ip rule list
 0:      from all lookup local
 11:     from 192.168.11.0/24 iif ens224 lookup To_Outside_via_FortiGate

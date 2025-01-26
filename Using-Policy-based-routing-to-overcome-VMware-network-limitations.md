@@ -156,3 +156,5 @@ Use `tcpdump` on the router VM or `diagnose sniffer packet` on the FortiGate to 
 Of course, there's a problem with our configuration - each router VM represents a single point of failure for its networks. If it's down, all its networks are disconnected from the world and from each other.
 
 To avoid that, we can set up a pair of routers for each set of networks, when this pair runs VRRP protocol (using `keepalived` daemon, as explained in https://www.redhat.com/en/blog/ha-cluster-linux). Hosts in the networks, as well as the firewall, should use VRRP floaitng addresses passing between the routers instead of routers' static IP addresses. We can even achieve some distribution of load by assigning VRRP addresses of different networks to different routers. If a router keeping particular VRRP addresses will fail, then the other router will assign them to itself and the traffic will continue flowing.
+
+If possible, we should set up anti-affinity rules to verify that members of each such pair run on different physical hosts.

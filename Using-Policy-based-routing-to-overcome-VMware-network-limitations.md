@@ -151,7 +151,7 @@ end
 Use `tcpdump` on the router VM or `diagnose sniffer packet` on the FortiGate to verify that the traffic between hosts in different networks indeed flows via our firewall.
 
 
-#### What's next?
+### What's next?
 
 Of course, there's a problem with our configuration - each router VM represents a single point of failure for its networks. If it's down, all its networks are disconnected from the world and from each other.
 

@@ -118,8 +118,8 @@ Reboot the VM.
 
 #### Setting routes on the firewall
 
-Of course, we should tell our firewall which networks reside behind each such router. We can just use static routes (or we can run some dynamic protocol between our firewall and the routers).
-On FortiGate, the routes will look like this:
+Of course, we should tell our firewall which networks reside behind each such router. We can just use static routing (or we can run some dynamic protocol between our firewall and the routers).
+On FortiGate, we can set up a single entry for each router by grouping the network ranges:
 ```
 config firewall address
     edit Network_11

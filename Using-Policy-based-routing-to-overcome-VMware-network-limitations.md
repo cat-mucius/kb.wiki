@@ -50,6 +50,9 @@ We'll do it this way:
 0.0.0.0/0 - via 192.168.10.254
 ```
 
+![Overcoming_VMware_10_NICs_limitation_-_Two_routing_tables drawio](https://github.com/user-attachments/assets/856ecf3d-61f1-4169-8195-546e461d258f)
+
+
 #### Adding custom routing table
 
 Add an entry for this table to the `/etc/iproute2/rt_tables` file (the number `100` is arbitrary):

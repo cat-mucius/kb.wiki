@@ -150,6 +150,7 @@ end
 
 Use `tcpdump` on the router VM or `diagnose sniffer packet` on the FortiGate to verify that the traffic between hosts in different networks indeed flows via our firewall.
 
+<br>
 
 ### What's next?
 

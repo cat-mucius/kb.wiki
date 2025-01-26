@@ -29,7 +29,8 @@ Let's say, we have such a router VM based on Linux (RHEL 8 in my case). It has t
 
 The router is configured with firewall's address `192.168.10.254` as its "default gateway".
 
-![Overcoming_VMware_10_NICs_limitation_-_Three_networks_proof-of-concept drawio](https://github.com/user-attachments/assets/492044b1-61e5-44b4-b063-f0a6a8a16fc6)
+![Overcoming_VMware_10_NICs_limitation_-_Three_networks_proof-of-concept drawio](https://github.com/user-attachments/assets/577fd8c6-3f1d-4f7d-b719-64bc8f6d960a)
+
 
 First, turn our Linux VM into a router by [turning on IP forwarding](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/6/html/load_balancer_administration/s1-lvs-forwarding-vsa) in the `/etc/sysctl.conf` file:
 ```

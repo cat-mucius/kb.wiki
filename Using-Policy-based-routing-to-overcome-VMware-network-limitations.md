@@ -310,3 +310,6 @@ ens256           UP             192.168.12.242/24 192.168.202.254/24 fe80::1cc7:
 ```
 
 If we want simplicity and symmetry, then we should assign the master role to one of the routers, by giving it largest `priority` values on all interfaces.
+
+In case of a failure, failover happens very fast.
+In cse of a router returning to action, failback occurs automatically - holder of the highest `priority` wins.

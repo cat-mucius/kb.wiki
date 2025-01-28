@@ -171,3 +171,121 @@ Note that since we have a single uplink interface towards our firewall, any traf
 However, we can distribute traffic coming from downlink networks between the routers, by making these routers to hold VRRP "master" role for different sets of downlinks.
 
 If possible, we should set up anti-affinity rules to verify that members of each such pair run on different physical hosts.
+
+
+Sample setup:
+
+`Router01`:
+```
+192.168.10.11 - interface ens192, uplink to firewall
+192.168.11.11 - interface ens224, 1st downlink
+192.168.12.11 - interface ens256, 2nd downlink
+```
+
+`Router02`:
+```
+192.168.10.12 - interface ens192, uplink to firewall
+192.168.11.12 - interface ens224, 1st downlink
+192.168.12.12 - interface ens256, 2nd downlink
+```
+
+VRRP floating addresses:
+```
+192.168.10.1 - used by the firewall to deliver traffic towards downlink networks behind our routers
+192.168.11.1 - used by 1st downlink hosts as "default gateway"
+192.168.12.1 - used by 2nd downlink hosts as "default gateway"
+```
+
+This is how we can configure this with [keepalived](https://www.redhat.com/en/blog/keepalived-basics) daemon:
+
+The `/etc/keepalived/keepalived.conf` file on `Router01`:
+```
+vrrp_instance ens192 {
+        state MASTER
+        interface ens192
+        virtual_router_id 10
+        priority 200
+        advert_int 1
+        authentication {
+              auth_type PASS
+              auth_pass <long_password>
+        }
+        virtual_ipaddress {
+              192.168.10.1/24
+        }
+}
+vrrp_instance ens224 {
+        state MASTER
+        interface ens224
+        virtual_router_id 11
+        priority 200
+        advert_int 1
+        authentication {
+              auth_type PASS
+              auth_pass <long_password>
+        }
+        virtual_ipaddress {
+              192.168.11.254/24
+        }
+}
+vrrp_instance ens256 {
+        state MASTER
+        interface ens256
+        virtual_router_id 12
+        priority 100
+        advert_int 1
+        authentication {
+              auth_type PASS
+              auth_pass <long_password>
+        }
+        virtual_ipaddress {
+              192.168.12.1/24
+        }
+}
+```
+
+The `/etc/keepalived/keepalived.conf` file on `Router02` - the same, just the `priority` values are opposite:
+```
+vrrp_instance ens192 {
+        state MASTER
+        interface ens192
+        virtual_router_id 10
+        priority 100
+        advert_int 1
+        authentication {
+              auth_type PASS
+              auth_pass <long_password>
+        }
+        virtual_ipaddress {
+              192.168.10.1/24
+        }
+}
+vrrp_instance ens224 {
+        state MASTER
+        interface ens224
+        virtual_router_id 11
+        priority 100
+        advert_int 1
+        authentication {
+              auth_type PASS
+              auth_pass <long_password>
+        }
+        virtual_ipaddress {
+              192.168.11.254/24
+        }
+}
+vrrp_instance ens256 {
+        state MASTER
+        interface ens256
+        virtual_router_id 12
+        priority 200
+        advert_int 1
+        authentication {
+              auth_type PASS
+              auth_pass <long_password>
+        }
+        virtual_ipaddress {
+              192.168.12.1/24
+        }
+}
+```

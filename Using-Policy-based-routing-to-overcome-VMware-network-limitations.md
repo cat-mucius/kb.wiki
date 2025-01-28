@@ -5,7 +5,7 @@ Let's say, we want to run a firewall as a 3rd-party virtual machine in a VMware 
 One problem with that: every virtual machine is limited by VMware [to 10 network interfaces only](https://configmax.broadcom.com/guest?vmwareproduct=vSphere&release=vSphere%208.0&categories=3-8,1-0,4-0,5-10,5-9,6-0,7-0,8-0,9-0,10-0,11-0,2-0,70-58,71-0), and our firewall is no exception to this.
 
 ### The solution I came up with:
-- attach up to 9 networks to your firewall.
+- attach up to 9 networks to your firewall. Let's call them "downlink networks".
 - use a 10th NIC to attach a network, which will host router VMs, each of which can be attached up to 9 additional networks. Let's call it "firewall uplink network".
 - configure these routers to deliver any traffic leaving any of their networks to our firewall for inspection.
 
@@ -38,6 +38,15 @@ First, turn our Linux VM into a router by [turning on IP forwarding](https://doc
 ```
 net.ipv4.ip_forward = 1
 ```
+
+Besides, disable the Linux firewall, if running - we don't want any stateful logic here, our router should handle packets without any assumptions about past or future packets:
+```
+# systemctl stop firewalld
+# systemctl disable firewalld
+Removed /etc/systemd/system/multi-user.target.wants/firewalld.service.
+Removed /etc/systemd/system/dbus-org.fedoraproject.FirewallD1.service.
+```
+
 Reboot the machine, make sure it indeed works a normal router exchanging traffic between networks attached to it.
 
 Now, let's implement our custom, policy-based, routing logic.
@@ -152,10 +161,13 @@ Use `tcpdump` on the router VM or `diagnose sniffer packet` on the FortiGate to 
 
 <br>
 
-### What's next?
+### Resiliency to failures
 
 Of course, there's a problem with our configuration - each router VM represents a single point of failure for its networks. If it's down, all its networks are disconnected from the world and from each other.
 
 To avoid that, we can set up a pair of routers for each set of networks, when this pair runs VRRP protocol (using `keepalived` daemon, as explained in https://www.redhat.com/en/blog/ha-cluster-linux). Hosts in the networks, as well as the firewall, should use VRRP floaitng addresses passing between the routers instead of routers' static IP addresses. We can even achieve some distribution of load by assigning VRRP addresses of different networks to different routers. If a router keeping particular VRRP addresses will fail, then the other router will assign them to itself and the traffic will continue flowing.
+
+Note that since we have a single uplink interface towards our firewall, any traffic incoming from the firewall will be handled by the same router.
+However, we can distribute traffic coming from downlink networks between the routers, by making these routers to hold VRRP "master" role for different sets of downlinks.
 
 If possible, we should set up anti-affinity rules to verify that members of each such pair run on different physical hosts.

@@ -225,7 +225,7 @@ vrrp_instance ens224 {
               auth_pass <long_password>
         }
         virtual_ipaddress {
-              192.168.11.254/24
+              192.168.11.1/24
         }
 }
 vrrp_instance ens256 {
@@ -243,6 +243,7 @@ vrrp_instance ens256 {
         }
 }
 ```
+<br>
 
 The `/etc/keepalived/keepalived.conf` file on `Router02` - the same, just the `priority` values are opposite:
 ```
@@ -271,7 +272,7 @@ vrrp_instance ens224 {
               auth_pass <long_password>
         }
         virtual_ipaddress {
-              192.168.11.254/24
+              192.168.11.1/24
         }
 }
 vrrp_instance ens256 {

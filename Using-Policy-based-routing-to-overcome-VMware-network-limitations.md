@@ -294,4 +294,19 @@ vrrp_instance ens256 {
 
 Note the the configurations are identical - but on `Router01` is the preferred master for the uplink and the 1st downlink, and `Router02` is the preferred master for the 2nd downlink (because of the `priority` values). This means the traffic won't flow symmetrically.
 
+We can see it also by checking which router keeps the floating IPs:
+```
+[root@Router01 /]# ip -brief address show
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+ens192           UP             192.168.10.241/24 192.168.10.1/24 fe80::250:56ff:fe01:37f5/64
+ens224           UP             192.168.11.241/24 192.168.11.1/24 fe80::250:56ff:fe01:37f7/64
+ens256           UP             192.168.12.241/24 fe80::250:56ff:fe01:37f6/64
+
+[root@Router02 vladimir]# ip -brief address show
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+ens192           UP             192.168.10.242/24 fe80::250:56ff:fe01:3811/64
+ens224           UP             192.168.11.242/24 fe80::d0af:5280:39cb:1e53/64
+ens256           UP             192.168.12.242/24 192.168.202.254/24 fe80::1cc7:4877:fa3e:4a5b/64
+```
+
 If we want simplicity and symmetry, then we should assign the master role to one of the routers, by giving it largest `priority` values on all interfaces.

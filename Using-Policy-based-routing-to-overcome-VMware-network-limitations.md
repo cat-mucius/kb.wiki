@@ -173,7 +173,7 @@ However, we can distribute traffic coming from downlink networks between the rou
 If possible, we should set up anti-affinity rules to verify that members of each such pair run on different physical hosts.
 
 
-Sample setup:
+#### Sample setup:
 
 `Router01`:
 ```
@@ -195,8 +195,9 @@ VRRP floating addresses:
 192.168.11.1 - used by 1st downlink hosts as "default gateway"
 192.168.12.1 - used by 2nd downlink hosts as "default gateway"
 ```
+<br>
 
-This is how we can configure this with [keepalived](https://www.redhat.com/en/blog/keepalived-basics) daemon:
+This is how we can configure this with [keepalived](https://www.keepalived.org) daemon, [following this example](https://www.redhat.com/en/blog/keepalived-basics):
 
 The `/etc/keepalived/keepalived.conf` file on `Router01`:
 ```
@@ -290,3 +291,7 @@ vrrp_instance ens256 {
         }
 }
 ```
+
+Note the the configurations are identical - but on `Router01` is the preferred master for the uplink and the 1st downlink, and `Router02` is the preferred master for the 2nd downlink (because of the `priority` values). This means the traffic won't flow symmetrically.
+
+If we want simplicity and symmetry, then we should assign the master role to one of the routers, by giving it largest `priority` values on all interfaces.

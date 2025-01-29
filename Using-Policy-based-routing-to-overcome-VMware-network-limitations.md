@@ -292,7 +292,9 @@ vrrp_instance ens256 {
 }
 ```
 
-Note the the configurations are identical - but on `Router01` is the preferred master for the uplink and the 1st downlink, and `Router02` is the preferred master for the 2nd downlink (because of the `priority` values). This means the traffic won't flow symmetrically.
+Note the the configurations are identical - but on `Router01` is the preferred master for the uplink and the 1st downlink, and `Router02` is the preferred master for the 2nd downlink (because of the `priority` values). This means the traffic won't flow symmetrically:
+
+![Overcoming_VMware_10_NICs_limitation_-_Resiliency drawio](https://github.com/user-attachments/assets/a635da8e-2c03-4403-9253-ad8fa684c6ca)
 
 We can see it also by checking which router keeps the floating IPs:
 ```

@@ -300,15 +300,15 @@ We can see it also by checking which router keeps the floating IPs:
 ```
 [root@Router01 /]# ip -brief address show
 lo               UNKNOWN        127.0.0.1/8
-ens192           UP             192.168.10.241/24 192.168.10.1/24
-ens224           UP             192.168.11.241/24 192.168.11.1/24
-ens256           UP             192.168.12.241/24
+ens192           UP             192.168.10.11/24 192.168.10.1/24
+ens224           UP             192.168.11.11/24 192.168.11.1/24
+ens256           UP             192.168.12.11/24
 
 [root@Router02 vladimir]# ip -brief address show
 lo               UNKNOWN        127.0.0.1/8
-ens192           UP             192.168.10.242/24
-ens224           UP             192.168.11.242/24
-ens256           UP             192.168.12.242/24 192.168.202.254/24
+ens192           UP             192.168.10.12/24
+ens224           UP             192.168.11.12/24
+ens256           UP             192.168.12.12/24 192.168.12.1/24
 ```
 
 If we want simplicity and symmetry, then we should assign the master role to one of the routers, by giving it largest `priority` values on all interfaces.

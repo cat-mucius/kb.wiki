@@ -177,23 +177,23 @@ If possible, we should set up anti-affinity rules to verify that members of each
 
 `Router01`:
 ```
-192.168.10.11 - interface ens192, uplink to firewall
-192.168.11.11 - interface ens224, 1st downlink
-192.168.12.11 - interface ens256, 2nd downlink
+192.168.10.11/24 - interface ens192, uplink to firewall
+192.168.11.11/24 - interface ens224, 1st downlink
+192.168.12.11/24 - interface ens256, 2nd downlink
 ```
 
 `Router02`:
 ```
-192.168.10.12 - interface ens192, uplink to firewall
-192.168.11.12 - interface ens224, 1st downlink
-192.168.12.12 - interface ens256, 2nd downlink
+192.168.10.12/24 - interface ens192, uplink to firewall
+192.168.11.12/24 - interface ens224, 1st downlink
+192.168.12.12/24 - interface ens256, 2nd downlink
 ```
 
 VRRP floating addresses:
 ```
-192.168.10.1 - used by the firewall to deliver traffic towards downlink networks behind our routers
-192.168.11.1 - used by 1st downlink hosts as "default gateway"
-192.168.12.1 - used by 2nd downlink hosts as "default gateway"
+192.168.10.1/24 - used by the firewall to deliver traffic towards downlink networks behind our routers
+192.168.11.1/24 - used by 1st downlink hosts as "default gateway"
+192.168.12.1/24 - used by 2nd downlink hosts as "default gateway"
 ```
 <br>
 

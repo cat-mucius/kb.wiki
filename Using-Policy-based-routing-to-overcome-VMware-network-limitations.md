@@ -315,3 +315,5 @@ If we want simplicity and symmetry, then we should assign the master role to one
 
 In case of a failure, failover happens very fast.
 In cse of a router returning to action, failback occurs automatically - holder of the highest `priority` wins.
+
+That's it, mischied managed. :-)

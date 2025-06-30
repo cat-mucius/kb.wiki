@@ -12,7 +12,7 @@ The following is just a proof-of-concept.
 
 ### Architecture
 
-It's a regular hub-and-spokes scheme, where `FortiGate-VNET` is a hub, with these FortiGate interfaces attached:
+It's a regular hub-and-spokes scheme, where `FortiGate-VNET (10.66.0.0/22)` is a hub, with these FortiGate interfaces attached:
 * `port1: 10.66.0.5/24` - in `FortiGate-Internet-subnet`
 * `port2: 10.66.1.5/24` - in `FortiGate-VDOM-A-subnet`
 * `port3: 10.66.2.5/24` - in `FortiGate-VDOM-B-subnet`

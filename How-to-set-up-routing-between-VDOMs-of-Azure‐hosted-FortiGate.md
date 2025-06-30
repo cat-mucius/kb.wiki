@@ -203,6 +203,15 @@ config vdom
 end
 ```
 
+#### Dynamic routing between VDOMs
+To use dynamic routing, first of all we need to define IP addresses on the ends of inter-VDOM links (a narrow `/30` subnet per link).
+We can use the link-local [APIPA](https://en.wikipedia.org/wiki/Link-local_address#IPv4) (`169.254.0.0/16`) range:
+```
+A-to-root-S0, 169.254.1.1/30 <=====> 169.254.1.2/30, A-to-root-S1
+B-to-root-S0, 169.254.2.1/30 <=====> 169.254.2.2/30, B-to-root-S1
+C-to-root-S0, 169.254.3.1/30 <=====> 169.254.3.2/30, C-to-root-S1
+
+
 #### Firewall rules
 
 Since traffic between "spoke" VDOMs passes through the "hub" `root` VDOM, firewall policies must be set in every VDOM along the way.

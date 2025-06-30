@@ -5,6 +5,9 @@ For instance, we might want to implement something like this:
 * VNETs of all VDOMs should use a shared FortiGate interface (and public IP) to access Internet.
 
 The following is just a proof-of-concept.
+
+(VDOMs can be either work on Layer3 ("NAT") or Layer2 ("transparent", virtual switch). Here we use only "NAT" VDOMs. This doesn't mean that any actual address translation will occur).
+
 <br>
 
 ### Architecture
@@ -21,6 +24,8 @@ and these are spokes peered with it:
 * `VDOM-C-VNET01 (10.66.31.0/24)` - its subnets are associated with Route Table making it deliver traffic to `10.66.3.5`
 
 Of course, we can also add `VDOM-A-VNET02 (10.66.12.0/24)` using the same FortiGate vNIC and so on.
+
+It's important to enable the "[IP Forwarding](https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-network-interface?tabs=azure-portal#view-network-interface-settings)" flag for each FortiGate vNIC.
 
 <br>
 
@@ -75,7 +80,14 @@ The VDOMs will be [interconnected by internal links](https://community.fortinet.
 
 For each inter-VDOM link, two logical interfaces will be created - if the link is called `xxxxx`, then their names will be `xxxxx0` & `xxxxx1`.
 This is why I appended `-S` to the link names, so the interface names will end with `-S0` (side 0) and `-S1` (side 1).
-The `-S0` interfaces will be added to the "hub" (the `root` VDOM); the `-S1` ones - to the "spoke" (the other VDOMs):
+The `-S0` interfaces will be added to the "hub" (the `root` VDOM); the `-S1` ones - to the "spoke" (the other VDOMs).
+
+Inter-VDOM links can be of two types: `ppp` or `ethernet`. Both types can interconnect only two VDOMs (only two logical interfaces are created).
+The difference between the two:
+* Interfaces of `ppp` link can either be configured with IP addresses or not; we can specify them in static routes without specifying the `gateway` (next hop address); interfaces of `ethernet` link must have IP addresses.
+* But `ethernet` interfaces can forward multicast traffic or interconnect Layer2 ("transparent" VDOMs).
+
+
 ```
 config global
     config system vdom-link
@@ -115,3 +127,78 @@ config global
 end
 ```
 
+#### Static routing between VDOMs
+
+Here we use `ppp` links, so we don't have to assign IP addresses to their ends.
+```
+config vdom
+    edit root
+        config router static
+            edit 1
+                set gateway 10.66.0.1
+                set device port1
+            next
+            edit 2
+                set dst 10.66.1.0 255.255.255.0
+                set device A-to-root-S0
+            next
+            edit 3
+                set dst 10.66.2.0 255.255.255.0
+                set device B-to-root-S0
+            next
+            edit 4
+                set dst 10.66.3.0 255.255.255.0
+                set device C-to-root-S0
+            next
+            edit 5
+                set dst 10.66.11.0 255.255.255.0
+                set device A-to-root-S0
+            next
+            edit 6
+                set dst 10.66.21.0 255.255.255.0
+                set device B-to-root-S0
+            next
+            edit 7
+                set dst 10.66.31.0 255.255.255.0
+                set device C-to-root-S0
+            next
+        end
+    next
+    edit VDOM-A
+        config router static
+            edit 1
+                set device A-to-root-S1
+            next
+            edit 2
+                set dst 10.66.11.0 255.255.255.0
+                set gateway 10.66.1.1
+                set device port2
+            next
+        end
+    next
+    edit VDOM-B
+        config router static
+            edit 1
+                set device B-to-root-S1
+            next
+            edit 2
+                set dst 10.66.21.0 255.255.255.0
+                set gateway 10.66.2.1
+                set device port3
+            next
+        end
+    next
+    edit VDOM-C
+        config router static
+            edit 1
+                set device C-to-root-S1
+            next
+            edit 2
+                set dst 10.66.31.0 255.255.255.0
+                set gateway 10.66.3.1
+                set device port4
+            next
+        end
+    next
+end
+```

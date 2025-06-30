@@ -22,8 +22,17 @@ and these are spokes peered with it:
 
 Of course, we can also add `VDOM-A-VNET02 (10.66.12.0/24)` using the same FortiGate vNIC and so on.
 
+<br>
 
 ### Configuration of VDOMs
+Our FortiOS is:
+```
+# get system status
+Version: FortiGate-VM64-AZURE v7.6.3,build3510,250415 (GA.F)
+First GA patch build date: 240724
+```
+
+So commands to switch it to multi-VDOM mode and to define the VDOMs are:
 ```
 config system global
     set vdom-mode multi-vdom

@@ -202,3 +202,44 @@ config vdom
     next
 end
 ```
+
+#### Firewall rules
+
+Since traffic between "spoke" VDOMs passes through the "hub" `root` VDOM, firewall policies must be set in every VDOM along the way.
+For example, policy allowing traffic from `VDOM-A-VNET01` to `VDOM-B-VNET01` will look like this in `VDOM-A`:
+```
+config firewall address
+    edit VDOM-A-VNET01
+        set subnet 10.66.11.0 255.255.255.0
+    next
+    edit VDOM-B-VNET01
+        set subnet 10.66.12.0 255.255.255.0
+    next
+    edit VDOM-C-VNET01
+        set subnet 10.66.13.0 255.255.255.0
+    next
+end
+config firewall addrgrp
+    edit Spoke_VNETs
+        set member VDOM-A-VNET01 VDOM-B-VNET01 VDOM-C-VNET01
+    next
+end
+config firewall policy
+    edit 1
+        set name From_VDOM-A_to_VDOM-B
+        set srcintf port2
+        set dstintf A-to-root-S1
+        set action accept
+        set srcaddr VDOM-A-VNET01
+        set dstaddr VDOM-B-VNET01
+        set schedule always
+        set service ALL
+    next
+end
+```
+
+In `root` VDOM, the policy can be the same, just interfaces will change:
+```
+        set srcintf A-to-root-S0
+        set dstintf B-to-root-S0
+```

@@ -210,7 +210,48 @@ We can use the link-local [APIPA](https://en.wikipedia.org/wiki/Link-local_addre
 A-to-root-S0, 169.254.1.1/30 <=====> 169.254.1.2/30, A-to-root-S1
 B-to-root-S0, 169.254.2.1/30 <=====> 169.254.2.2/30, B-to-root-S1
 C-to-root-S0, 169.254.3.1/30 <=====> 169.254.3.2/30, C-to-root-S1
+```
 
+Configuration:
+```
+config system interfaces
+    edit A-to-root-S0
+        set vdom root
+        set ip 169.254.1.1 255.255.255.252
+        set type vdom-link
+    next
+    edit A-to-root-S1
+        set vdom VDOM-A
+        set ip 169.254.1.2 255.255.255.252
+        set allowaccess ping
+        set type vdom-link
+    next
+    edit B-to-root-S0
+        set vdom root
+        set ip 169.254.2.1 255.255.255.252
+        set allowaccess ping
+        set type vdom-link
+    next
+    edit B-to-root-S1
+        set vdom VDOM-B
+        set ip 169.254.2.2 255.255.255.252
+        set allowaccess ping
+        set type vdom-link
+    next
+    edit C-to-root-S0
+        set vdom root
+        set ip 169.254.3.1 255.255.255.252
+        set allowaccess ping
+        set type vdom-link
+    next
+    edit C-to-root-S1
+        set vdom VDOM-C
+        set ip 169.254.3.2 255.255.255.252
+        set allowaccess ping
+        set type vdom-link
+    next
+end
+```
 
 #### Firewall rules
 

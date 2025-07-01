@@ -312,6 +312,134 @@ It seems most logical for me in this case to use iBGP (internal BGP), when the "
 
 Another motivation is that BGP is the most versatile of routing protocols, supported (unlike OSPF and the rest) by cloud providers - Azure, AWS, GCP. In this case, we're running in Azure, so in addition to iBGP peerings we can set eBGP (external BGP) peerings with, for instance, VPN Gateway or with Route Server and use these peerings to inject routes into Azure SDN (see https://github.com/cat-mucius/kb/wiki/Dynamic-routing-with-Azure-VPN-Gateway-and-with-traffic-inspection-by-custom-firewall).
 
+Configuration of route-reflector in the `root` VDOM:
+```
+config router bgp
+    set as 65000
+    config neighbor
+        edit 169.254.1.2
+            set next-hop-self enable
+            set next-hop-self-rr enable
+            set remote-as 65000
+            set route-reflector-client enable
+        next
+        edit 169.254.2.2
+            set next-hop-self enable
+            set next-hop-self-rr enable
+            set remote-as 65000
+            set route-reflector-client enable
+        next
+        edit 169.254.3.2
+            set next-hop-self enable
+            set next-hop-self-rr enable
+            set remote-as 65000
+            set route-reflector-client enable
+        next
+    end
+    config redistribute "connected"
+        set status enable
+    end
+    config redistribute "static"
+        set status enable
+    end
+end
+```
+Note the `next-hop-self` & `next-hop-self-rr` flags. These are required to set up IP addresses of the `root` side of inter-VDOM links as "next hops" for routes advertised to spokes. By default, iBGP doesn't modify "next hops" of routes it advertises, so without these flags, the spokes won't know how to reach these "next hops", so they simply will ignore these routes and not add them to their routing tables. See more [here](https://community.fortinet.com/t5/FortiGate/Technical-Tip-How-to-modify-BGP-next-hop-for-route-reflector/ta-p/190639).
+
+iBGP settings of the spokes:
+```
+config vdom
+    edit VDOM-A
+        config router bgp
+            set as 65000
+            config neighbor
+                edit 169.254.1.1
+                    set next-hop-self enable
+                    set remote-as 65000
+                next
+            end
+            config redistribute connected
+                set status enable
+            end
+            config redistribute static
+                set status enable
+            end
+        end
+    next
+    edit VDOM-B
+    config router bgp
+        set as 65000
+        config neighbor
+            edit 169.254.2.1
+                set next-hop-self enable
+                set remote-as 65000
+            next
+        end
+        config redistribute connected
+            set status enable
+        end
+        config redistribute static
+            set status enable
+        end
+    end
+    next
+    edit VDOM-C
+        config router bgp
+            set as 65000
+            config neighbor
+                edit 169.254.3.1
+                    set next-hop-self enable
+                    set remote-as 65000
+                next
+            end
+            config redistribute connected
+                set status enable
+            end
+            config redistribute static
+                set status enable
+            end
+        end
+    next
+end
+```
+
+**Results:**
+
+In `root` VDOM:
+```
+FortiGate (root) # get router info routing-table all
+Routing table for VRF=0
+S*      0.0.0.0/0 [10/0] via 10.66.0.1, port1, [1/0]
+C       10.66.0.0/24 is directly connected, port1
+B       10.66.1.0/24 [200/0] via 169.254.1.2 (recursive is directly connected, A-to-root-S0), 04:17:20, [1/0]
+B       10.66.2.0/24 [200/0] via 169.254.2.2 (recursive is directly connected, B-to-root-S0), 04:17:23, [1/0]
+B       10.66.3.0/24 [200/0] via 169.254.3.2 (recursive is directly connected, C-to-root-S0), 04:17:21, [1/0]
+B       10.66.11.0/24 [200/0] via 169.254.1.2 (recursive is directly connected, A-to-root-S0), 04:17:20, [1/0]
+B       10.66.21.0/24 [200/0] via 169.254.2.2 (recursive is directly connected, B-to-root-S0), 04:17:23, [1/0]
+B       10.66.31.0/24 [200/0] via 169.254.3.2 (recursive is directly connected, C-to-root-S0), 04:17:21, [1/0]
+C       169.254.1.0/30 is directly connected, A-to-root-S0
+C       169.254.2.0/30 is directly connected, B-to-root-S0
+C       169.254.3.0/30 is directly connected, C-to-root-S0
+```
+
+In spokes:
+```
+FortiGate (VDOM-A) # get router info routing-table all
+Routing table for VRF=0
+B*      0.0.0.0/0 [200/0] via 169.254.1.1 (recursive is directly connected, A-to-root-S1), 04:18:05, [1/0]
+B       10.66.0.0/24 [200/0] via 169.254.1.1 (recursive is directly connected, A-to-root-S1), 04:18:05, [1/0]
+C       10.66.1.0/24 is directly connected, port2
+B       10.66.2.0/24 [200/0] via 169.254.1.1 (recursive is directly connected, A-to-root-S1), 04:18:05, [1/0]
+B       10.66.3.0/24 [200/0] via 169.254.1.1 (recursive is directly connected, A-to-root-S1), 04:18:05, [1/0]
+S       10.66.11.0/24 [10/0] via 10.66.1.1, port2, [1/0]
+B       10.66.21.0/24 [200/0] via 169.254.1.1 (recursive is directly connected, A-to-root-S1), 04:18:05, [1/0]
+B       10.66.31.0/24 [200/0] via 169.254.1.1 (recursive is directly connected, A-to-root-S1), 04:18:05, [1/0]
+C       169.254.1.0/30 is directly connected, A-to-root-S1
+B       169.254.2.0/30 [200/0] via 169.254.1.1 (recursive is directly connected, A-to-root-S1), 04:18:05, [1/0]
+B       169.254.3.0/30 [200/0] via 169.254.1.1 (recursive is directly connected, A-to-root-S1), 04:18:05, [1/0]
+```
+
+
 ***
 
 ### Firewall rules

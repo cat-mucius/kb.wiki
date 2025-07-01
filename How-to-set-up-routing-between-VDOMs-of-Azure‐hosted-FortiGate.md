@@ -440,7 +440,7 @@ B       169.254.2.0/30 [200/0] via 169.254.1.1 (recursive is directly connected,
 B       169.254.3.0/30 [200/0] via 169.254.1.1 (recursive is directly connected, A-to-root-S1), 04:18:05, [1/0]
 ```
 
-Of course, here we advertise all routes to each VDOM just for demonstration. In real life, we would probably want to limit, which routes are known to each VDOM about other VDOMs and also probably to define [ranges of public addresses](https://phoenixnap.com/kb/public-vs-private-ip-address) explicitly instead of `0.0.0.0/0` to spokes - to create isolation on routing level in addition to isolation by firewall policies. We can achieve that with [access lists](https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/170065/route-filtering-with-a-distribution-list) or [route-maps](https://community.fortinet.com/t5/FortiGate/Technical-Tip-Create-an-Access-list-on-a-Route-Map-that-would/ta-p/191035).
+Of course, here we advertise all routes to each VDOM just for demonstration. In real life, we would probably want to limit, which routes are known to each VDOM about other VDOMs and also probably to define [ranges of public addresses](https://phoenixnap.com/kb/public-vs-private-ip-address) explicitly instead of `0.0.0.0/0` to spokes - to create isolation on routing level in addition to isolation by firewall policies. We can achieve that with [access-lists](https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/170065/route-filtering-with-a-distribution-list) or [route-maps](https://community.fortinet.com/t5/FortiGate/Technical-Tip-Create-an-Access-list-on-a-Route-Map-that-would/ta-p/191035).
 
 ***
 

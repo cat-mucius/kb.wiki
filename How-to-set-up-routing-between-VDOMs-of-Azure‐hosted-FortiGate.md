@@ -573,3 +573,11 @@ config firewall policy
     next
 end
 ```
+
+***
+
+### Bottom line
+
+Coupling VDOMs with classical Azure hub-and-spokes model allows us to create very scalable, flexible and secure networking setups. We can segregate environments not just by firewall rules, but also by limiting distribution of routes. We can reduce firewall rulebase by distributing it between VDOMs - all production rules in `prod` VDOM, all rules for tests in the `staging` VDOM and so on, while delegating management of these rules to different teams of administrators. And we can define routes and rules that would be shared between all of the environments.
+
+The biggest problem of the outlined setup is that the FortiGate itself becomes a single-point-of-failure and also, maybe, a performance bottleneck.

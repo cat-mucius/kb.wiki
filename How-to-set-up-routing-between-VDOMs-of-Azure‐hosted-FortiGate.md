@@ -306,6 +306,8 @@ end
 
 Now let's set the dynamic routing protocol.
 
+<br>
+
 #### iBGP
 
 It seems most logical for me in this case to use iBGP (internal BGP), when the "hub" `root` VDOM works as [route reflector](https://community.fortinet.com/t5/FortiGate/Technical-Tip-Configuring-BGP-route-reflector/ta-p/191503), "reflecting" (re-advertising, forwarding) routes between "spoke" VDOMs. This way we can use a single ASN for all VDOMs, while avoiding need to set up full-mesh of BGP peerings, which would require full-mesh of inter-VDOM links.
@@ -445,6 +447,80 @@ B       169.254.3.0/30 [200/0] via 169.254.1.1 (recursive is directly connected,
 
 Of course, here we advertise all routes to each VDOM just for demonstration. In real life, we would probably want to limit, which routes are known to each VDOM about other VDOMs and also probably to define [ranges of public addresses](https://phoenixnap.com/kb/public-vs-private-ip-address) explicitly instead of `0.0.0.0/0` to spokes - to create isolation on routing level in addition to isolation by firewall policies. We can achieve that with [access-lists](https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/170065/route-filtering-with-a-distribution-list) or [route-maps](https://community.fortinet.com/t5/FortiGate/Technical-Tip-Create-an-Access-list-on-a-Route-Map-that-would/ta-p/191035).
 
+<br>
+<br>
+
+#### OSPF
+
+If our FortiGate resides in environment, where routers use OSPF, it makes sense to utilize the same protocol between its VDOMs as well.
+
+Couple of notes:
+- For OSPF, we must define `router-id` for each participating VDOM. In this case, I used addresses assigned to vNICs - `port1`, `port2` etc.
+- The meaning of `network` section is totally different from the one in BGP. In BGP it means prefixes to advertise - they must already present in the local routing table. In OSPF these prefixes mark which interfaces should be used for OSPF multicasts. Here addresses on our inter-VDOM links are all from the link-local range `169.254.0.0/16`, so I defined this range in this section.
+- The `set default-information-originate always` means that the default route (`0.0.0.0/0`) should be advertised to neighbors - doesn't happen by default.
+
+On the `root` VDOM:
+```
+config router ospf
+    set default-information-originate always
+    set router-id 10.66.0.5
+    config area
+        edit 0.0.0.0
+        next
+    end
+    config network
+        edit 1
+            set prefix 169.254.0.0 255.255.0.0
+        next
+    end
+    config redistribute "connected"
+        set status enable
+    end
+    config redistribute "static"
+        set status enable
+    end
+end
+```
+On the spoke VDOMs configuration is the same, just the `router-id` is different and the `default-information-originate` parameter isn't set.
+
+<br>
+
+**Results:**
+
+On the `root` VDOM:
+```
+FortiGate (root) # get router info routing-table all
+Routing table for VRF=0
+S*      0.0.0.0/0 [10/0] via 10.66.0.1, port1, [1/0]
+C       10.66.0.0/24 is directly connected, port1
+O E2    10.66.1.0/24 [110/10] via 169.254.1.2, A-to-root-S0, 05:24:12, [1/0]
+O E2    10.66.2.0/24 [110/10] via 169.254.2.2, B-to-root-S0, 05:24:12, [1/0]
+O E2    10.66.3.0/24 [110/10] via 169.254.3.2, C-to-root-S0, 05:24:02, [1/0]
+O E2    10.66.11.0/24 [110/10] via 169.254.1.2, A-to-root-S0, 05:24:12, [1/0]
+O E2    10.66.21.0/24 [110/10] via 169.254.2.2, B-to-root-S0, 05:24:12, [1/0]
+O E2    10.66.31.0/24 [110/10] via 169.254.3.2, C-to-root-S0, 05:24:02, [1/0]
+C       169.254.1.0/30 is directly connected, A-to-root-S0
+C       169.254.2.0/30 is directly connected, B-to-root-S0
+C       169.254.3.0/30 is directly connected, C-to-root-S0
+```
+
+On a spoke VDOM:
+```
+FortiGate (VDOM-C) # get router info routing-table all
+Routing table for VRF=0
+O*E2    0.0.0.0/0 [110/10] via 169.254.3.1, C-to-root-S1, 05:13:20, [1/0]
+O E2    10.66.0.0/24 [110/10] via 169.254.3.1, C-to-root-S1, 05:25:02, [1/0]
+O E2    10.66.1.0/24 [110/10] via 169.254.3.1, C-to-root-S1, 05:25:02, [1/0]
+O E2    10.66.2.0/24 [110/10] via 169.254.3.1, C-to-root-S1, 05:25:02, [1/0]
+C       10.66.3.0/24 is directly connected, port4
+O E2    10.66.11.0/24 [110/10] via 169.254.3.1, C-to-root-S1, 05:25:02, [1/0]
+O E2    10.66.21.0/24 [110/10] via 169.254.3.1, C-to-root-S1, 05:25:02, [1/0]
+S       10.66.31.0/24 [10/0] via 10.66.3.1, port4, [1/0]
+O       169.254.1.0/30 [110/200] via 169.254.3.1, C-to-root-S1, 05:25:03, [1/0]
+O       169.254.2.0/30 [110/200] via 169.254.3.1, C-to-root-S1, 05:25:03, [1/0]
+C       169.254.3.0/30 is directly connected, C-to-root-S1
+```
+
 ***
 
 ### Firewall rules
@@ -484,6 +560,16 @@ end
 
 In `root` VDOM, the policy can be the same, just interfaces will change:
 ```
+config firewall policy
+    edit 1
+        set name From_VDOM-A_to_VDOM-B
         set srcintf A-to-root-S0
         set dstintf B-to-root-S0
+        set action accept
+        set srcaddr VDOM-A-VNET01
+        set dstaddr VDOM-B-VNET01
+        set schedule always
+        set service ALL
+    next
+end
 ```

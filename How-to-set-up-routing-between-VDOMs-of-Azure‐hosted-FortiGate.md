@@ -8,7 +8,7 @@ The following is just a proof-of-concept.
 
 (VDOMs can be either work on Layer3 ("NAT") or Layer2 ("transparent", virtual switch). Here we use only "NAT" VDOMs. This doesn't mean that any actual address translation will occur).
 
-<br>
+***
 
 ### Architecture
 
@@ -27,9 +27,9 @@ Of course, we can also add `VDOM-A-VNET02 (10.66.12.0/24)` using the same FortiG
 
 It's important to enable the "[IP Forwarding](https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-network-interface?tabs=azure-portal#view-network-interface-settings)" flag for each FortiGate vNIC.
 
-<br>
+***
 
-### Configuration of VDOMs
+### Creation of VDOMs
 Our FortiOS is:
 ```
 # get system status
@@ -127,7 +127,9 @@ config global
 end
 ```
 
-#### Static routing between VDOMs
+***
+
+### Static routing between VDOMs
 
 Here we use `ppp` links, so we don't have to assign IP addresses to their ends.
 ```
@@ -203,7 +205,9 @@ config vdom
 end
 ```
 
-#### Dynamic routing between VDOMs
+***
+
+### Dynamic routing between VDOMs
 To use dynamic routing, first of all we need to define IP addresses on the ends of inter-VDOM links (a narrow `/30` subnet per link).
 We can use the link-local [APIPA](https://en.wikipedia.org/wiki/Link-local_address#IPv4) (`169.254.0.0/16`) range:
 ```
@@ -253,7 +257,9 @@ config system interfaces
 end
 ```
 
-#### Firewall rules
+***
+
+### Firewall rules
 
 Since traffic between "spoke" VDOMs passes through the "hub" `root` VDOM, firewall policies must be set in every VDOM along the way.
 For example, policy allowing traffic from `VDOM-A-VNET01` to `VDOM-B-VNET01` will look like this in `VDOM-A`:

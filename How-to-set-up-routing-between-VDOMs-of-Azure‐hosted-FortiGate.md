@@ -558,18 +558,37 @@ config firewall policy
 end
 ```
 
-In `root` VDOM, the policy can be the same, just interfaces will change:
+In `root` VDOM, the policy can be the same, just interfaces will change. For better flexibility, we can also wrap them in "security zones":
 ```
+config system zone
+    edit Internet_zone
+        set interface port1
+    next
+    edit Spokes_zone
+        set interface A-to-root-S0 B-to-root-S0 C-to-root-S0
+    next
+end
 config firewall policy
     edit 1
-        set name From_VDOM-A_to_VDOM-B
-        set srcintf A-to-root-S0
-        set dstintf B-to-root-S0
+        set name From_A_to_B
+        set srcintf Spokes_zone
+        set dstintf Spokes_zone
         set action accept
         set srcaddr VDOM-A-VNET01
         set dstaddr VDOM-B-VNET01
         set schedule always
         set service ALL
+    next
+    edit 2
+        set name Spokes_to_Internet
+        set srcintf Spokes_zone
+        set dstintf Internet_zone
+        set action accept
+        set srcaddr Spoke_VNETs
+        set dstaddr all
+        set schedule always
+        set service HTTP HTTPS
+        set nat enable
     next
 end
 ```

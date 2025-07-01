@@ -310,7 +310,9 @@ Now let's set the dynamic routing protocol.
 
 It seems most logical for me in this case to use iBGP (internal BGP), when the "hub" `root` VDOM works as [route reflector](https://community.fortinet.com/t5/FortiGate/Technical-Tip-Configuring-BGP-route-reflector/ta-p/191503), "reflecting" (re-advertising, forwarding) routes between "spoke" VDOMs. This way we can use a single ASN for all VDOMs, while avoiding need to set up full-mesh of BGP peerings, which would require full-mesh of inter-VDOM links.
 
-Another motivation is that BGP is the most versatile of routing protocols, supported (unlike OSPF and the rest) by cloud providers - Azure, AWS, GCP. In this case, we're running in Azure, so in addition to iBGP peerings we can set eBGP (external BGP) peerings with, for instance, [VPN Gateway](https://learn.microsoft.com/en-us/azure/vpn-gateway/vpn-gateway-about-vpngateways) or with [Route Server](https://learn.microsoft.com/en-us/azure/route-server/overview) and use these peerings to inject routes into Azure SDN (see https://github.com/cat-mucius/kb/wiki/Dynamic-routing-with-Azure-VPN-Gateway-and-with-traffic-inspection-by-custom-firewall).
+Another motivation is that BGP is the most versatile of routing protocols, supported (unlike OSPF and the rest) by cloud providers - Azure, AWS, GCP. In this case, we're running in Azure, so in addition to iBGP peerings we can set eBGP (external BGP) peerings with, for instance, [VPN Gateway](https://learn.microsoft.com/en-us/azure/vpn-gateway/vpn-gateway-about-vpngateways) or with [Route Server](https://learn.microsoft.com/en-us/azure/route-server/overview) and use these peerings to inject routes into Azure SDN.
+
+You can find an example here - https://github.com/cat-mucius/kb/wiki/Dynamic-routing-with-Azure-VPN-Gateway-and-with-traffic-inspection-by-custom-firewall.
 
 Configuration of route-reflector in the `root` VDOM:
 ```
@@ -367,21 +369,21 @@ config vdom
         end
     next
     edit VDOM-B
-    config router bgp
-        set as 65000
-        config neighbor
-            edit 169.254.2.1
-                set next-hop-self enable
-                set remote-as 65000
-            next
+        config router bgp
+            set as 65000
+            config neighbor
+                edit 169.254.2.1
+                    set next-hop-self enable
+                    set remote-as 65000
+                next
+            end
+            config redistribute connected
+                set status enable
+            end
+            config redistribute static
+                set status enable
+            end
         end
-        config redistribute connected
-            set status enable
-        end
-        config redistribute static
-            set status enable
-        end
-    end
     next
     edit VDOM-C
         config router bgp

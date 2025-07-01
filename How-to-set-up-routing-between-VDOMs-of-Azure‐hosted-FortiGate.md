@@ -205,6 +205,8 @@ config vdom
 end
 ```
 
+Note: the `.1` addresses (`10.60.0.1` etc., the lowest IP in each VNET's range) belongs to Azure SDN - it's the logical "router" that Azure VMs use to send traffic to other VNETs.
+
 ***
 
 ### Dynamic routing between VDOMs
@@ -253,6 +255,51 @@ config system interfaces
         set ip 169.254.3.2 255.255.255.252
         set allowaccess ping
         set type vdom-link
+    next
+end
+```
+
+Now we reduce static routes to bare minimum. `root` VDOM only has the default route:
+```
+config router static
+    edit 1
+        set gateway 10.66.0.1
+        set device port1
+    next
+end
+```
+
+Others have static routes to VNETs corresponding to each VDOM - all the rest will be learned dynamically.
+
+`VDOM-A`:
+```
+config router static
+    edit 1
+        set dst 10.66.11.0 255.255.255.0
+        set gateway 10.66.1.1
+        set device port2
+    next
+end
+```
+
+`VDOM-B`:
+```
+config router static
+    edit 1
+        set dst 10.66.21.0 255.255.255.0
+        set gateway 10.66.2.1
+        set device port3
+    next
+end
+```
+
+`VDOM-C`:
+```
+config router static
+    edit 1
+        set dst 10.66.31.0 255.255.255.0
+        set gateway 10.66.3.1
+        set device port4
     next
 end
 ```

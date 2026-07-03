@@ -19,6 +19,9 @@ So what we can do with NSX-T:
 
 In comparison to PBR, the benefit of this scheme is that each VRF (or several of them) can be translated on the FortiGate to a separate security zone - while in PBR scenario, we have no choice but treat all networks reached via particular port as a single zone.
 
+Important notice: this is all in assumption that address ranges in different VRFs do not overlap.
+
+<br>
 
 ## Practical example
 
@@ -172,3 +175,7 @@ config system zone
     next
 end
 ```
+
+<br>
+
+That's it. To achieve High Availability, we can use a pair of routers with VRRP protocol, as shown [in the previous article](https://github.com/cat-mucius/kb/wiki/Using-Policy-based-routing-to-overcome-VMware-network-limitations#resiliency-to-failures).

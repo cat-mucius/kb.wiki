@@ -34,3 +34,34 @@ We reuse the uplink NIC `ens192` for VLAN sub-interfaces belonging to different 
 | `ens192`  | `main`  | `port1`  | `Routers_zone`  |
 | `ens192.10`  | `Customer_A_VRF`, with `ens224` | `Link_to_Customer_A` upon `port1` with VLAN tag `10` | `Customer_A_zone`  |
 | `ens192.20`  | `Customer_B_VRF`, with `ens256` | `Link_to_Customer_B` upon `port1` with VLAN tag `20` | `Customer_B_zone`  |
+
+
+### Linux router configuration
+
+Create `Customer_A_VRF`, then create the uplink VLAN interface, assign IP addresses to it and to the `ens224` NIC, and join them both to this VRF:
+```
+nmcli connection add type vrf ifname Customer_A_VRF con-name Customer_A_VRF table 10 ipv4.method disabled ipv6.method disabled
+
+nmcli connection add type ethernet ifname ens224 con-name ens224
+nmcli connection modify ens224 ipv4.method manual ipv4.addresses 192.168.10.254/24
+
+nmcli connection add type vlan ifname ens192.10 dev ens192 id 10 con-name ens192.10
+nmcli connection modify ens192.10 ipv4.method manual ipv4.addresses 169.254.10.10/28 ipv4.gateway 169.254.10.1
+
+nmcli connection modify ens224 master Customer_A_VRF
+nmcli connection modify ens192.10 master Customer_A_VRF
+```
+
+Create `Customer_B_VRF`, then create the uplink VLAN interface, assign IP addresses to it and to the `ens224` NIC, and join them both to this VRF:
+```
+nmcli connection add type vrf ifname Customer_B_VRF con-name Customer_B_VRF table 20 ipv4.method disabled ipv6.method disabled
+
+nmcli connection add type ethernet ifname ens256 con-name ens256
+nmcli connection modify ens256 ipv4.method manual ipv4.addresses 192.168.20.254/24
+
+nmcli connection add type vlan ifname ens192.20 dev ens192 id 20 con-name ens192.20
+nmcli connection modify ens192.20 ipv4.method manual ipv4.addresses 169.254.20.10/28 ipv4.gateway 169.254.20.1
+
+nmcli connection modify ens256 master Customer_B_VRF
+nmcli connection modify ens192.20 master Customer_B_VRF
+```

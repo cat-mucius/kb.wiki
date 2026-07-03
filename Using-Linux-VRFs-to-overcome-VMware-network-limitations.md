@@ -106,7 +106,7 @@ Note that each VRF has its own independent “default gateway”, which is anoth
 
 ### FortiGate configuration
 
-Definition of interfaces:
+Define the interface towards the router(s):
 ```
 config system interface
     edit port1
@@ -154,6 +154,21 @@ config router static
         set gateway 169.254.20.10
         set device Link_to_VRF_B
         set dstaddr Customer_B_network_20
+    next
+end
+```
+
+Wrap the interfaces defined above by security zones to be referenced in firewall policies:
+```
+config system zone
+    edit Routers_zone
+        set interface port1
+    next
+    edit Customer_A_zone
+        set interface Link_to_VRF_A
+    next
+    edit Customer_A_zone
+        set interface Link_to_VRF_B
     next
 end
 ```

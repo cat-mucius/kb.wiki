@@ -120,7 +120,6 @@ config system interface
         set vdom root
         set ip 169.254.10.1 255.255.255.0
         set allowaccess ping
-        set alias Link_to_Meser-Hadash-QA
         set interface port1
         set vlanid 10
     next

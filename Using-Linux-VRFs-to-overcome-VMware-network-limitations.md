@@ -18,3 +18,12 @@ So what we can do with NSX-T:
 - Wrap each or several such sub-interfaces by a [security zone](https://docs.fortinet.com/document/fortigate/8.0.0/administration-guide/116821/zone) object, according to our network segregation needs.
 
 In comparison to PBR, the benefit of this scheme is that each VRF (or several of them) can be translated on the FortiGate to a separate security zone - while in PBR scenario, we have no choice but treat all networks reached via particular port as a single zone.
+
+
+## Practical example
+
+We have a Linux router with three NICs:
+
+- `ens192` - placed in `FortiGate_to_Routers_interlink` network, which has [Guest VLAN Tagging](https://blogs.vmware.com/cloud-foundation/2025/08/29/from-vlan-tag-to-segment-using-guest-vlan-tagging-in-nsx) enabled.
+- `ens224` - placed in `Customer_A_network_01`
+- `ens256` - placed in `Customer_A_network_01`

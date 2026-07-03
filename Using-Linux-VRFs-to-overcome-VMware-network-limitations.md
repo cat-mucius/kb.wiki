@@ -32,5 +32,5 @@ We reuse the uplink NIC `ens192` for VLAN sub-interfaces belonging to different 
 | Router uplink interface | Router VRF | FortiGate interface | FortiGate security zone |
 | ------------- | ------------- | ------------- | ------------- |
 | `ens192`  | `main`  | `port1`  | `Routers_zone`  |
-| `ens192.10`  | `Customer_A_VRF`, with `ens224` | `Link_to_Customer_A`  | `Customer_A_zone`  |
-| `ens192.20`  | `Customer_B_VRF`, with `ens256` | `Link_to_Customer_B`  | `Customer_B_zone`  |
+| `ens192.10`  | `Customer_A_VRF`, with `ens224` | `Link_to_Customer_A` upon `port1` with VLAN tag `10` | `Customer_A_zone`  |
+| `ens192.20`  | `Customer_B_VRF`, with `ens256` | `Link_to_Customer_B` upon `port1` with VLAN tag `20` | `Customer_B_zone`  |

@@ -6,6 +6,9 @@ Each VRF is a separate routing table (or, say, virtual router). We can place eac
 
 But unlike the PBR scenario, this requires a separate network interface between the Linux router and the FortiGate. This would be a problem when we were running in NSX-V environment. But, fortunately, NSX-T supports a very useful feature - [Guest VLAN Tagging](https://blogs.vmware.com/cloud-foundation/2025/08/29/from-vlan-tag-to-segment-using-guest-vlan-tagging-in-nsx).
 
+<img width="700" alt="image" src="https://github.com/user-attachments/assets/18e9277a-6c26-41f9-9890-2c1393784aa4" />
+
+
 So what we can do with NSX-T:
 
 - Create a dedicated network to interconnect our FortiGate (can be cluster; can be another type of firewall) and the additional Linux router VMs;

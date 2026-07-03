@@ -25,8 +25,8 @@ In comparison to PBR, the benefit of this scheme is that each VRF (or several of
 We have a Linux router with three NICs:
 
 - `ens192` - placed in `FortiGate_to_Routers_interlink` network, which has [Guest VLAN Tagging](https://blogs.vmware.com/cloud-foundation/2025/08/29/from-vlan-tag-to-segment-using-guest-vlan-tagging-in-nsx) enabled. FortiGate's `port1` is also joined this network.
-- `ens224` - placed in `Customer_A_network_01`
-- `ens256` - placed in `Customer_B_network_01`
+- `ens224` - placed in `Customer_A_network_10`
+- `ens256` - placed in `Customer_B_network_20`
 
 We reuse the uplink NIC `ens192` for VLAN sub-interfaces belonging to different VRFs. Corresponding sub-interfaces of `port1` are wrapped by different security zones:
 | Router uplink interface | Router VRF | FortiGate interface | FortiGate security zone |

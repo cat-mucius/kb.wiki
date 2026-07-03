@@ -132,3 +132,28 @@ config system interface
 end
 ```
 
+Configure static routes towards the customer networks behind the router (in more advanced scenarios, we can use dynamic routing with OSPF or BGP):
+```
+config firewall address
+    edit Customer_A_network_10
+        set allow-routing enable
+        set subnet 192.168.20.0 255.255.255.0
+    next
+    edit Customer_B_network_20
+        set allow-routing enable
+        set subnet 192.168.20.0 255.255.255.0
+    next
+end
+config router static
+    edit 15
+        set gateway 169.254.10.10
+        set device Link_to_VRF_A
+        set dstaddr Customer_A_network_10
+    next
+    edit 16
+        set gateway 169.254.20.10
+        set device Link_to_VRF_B
+        set dstaddr Customer_B_network_20
+    next
+end
+```

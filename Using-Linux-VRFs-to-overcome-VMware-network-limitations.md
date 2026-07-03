@@ -32,8 +32,8 @@ We reuse the uplink NIC `ens192` for VLAN sub-interfaces belonging to different 
 | Router uplink interface | Router VRF | FortiGate interface | FortiGate security zone |
 | ------------- | ------------- | ------------- | ------------- |
 | `ens192`  | `main`  | `port1`  | `Routers_zone`  |
-| `ens192.10`  | `Customer_A_VRF`, with `ens224` | `Link_to_Customer_A` upon `port1` with VLAN tag `10` | `Customer_A_zone`  |
-| `ens192.20`  | `Customer_B_VRF`, with `ens256` | `Link_to_Customer_B` upon `port1` with VLAN tag `20` | `Customer_B_zone`  |
+| `ens192.10`  | `Customer_A_VRF`, with `ens224` | `Link_to_VRF_A` upon `port1` with VLAN tag `10` | `Customer_A_zone`  |
+| `ens192.20`  | `Customer_B_VRF`, with `ens256` | `Link_to_VRF_B` upon `port1` with VLAN tag `20` | `Customer_B_zone`  |
 
 <br>
 
@@ -42,7 +42,7 @@ We reuse the uplink NIC `ens192` for VLAN sub-interfaces belonging to different 
 Create the management interface - it will also be the parent for all VLAN sub-interfaces:
 ```
 nmcli connection add type ethernet ifname ens192 con-name ens192
-nmcli connection modify ens192 ipv4.method manual ipv4.addresses 169.254.0.10/24 ipv4.gateway 169.254.0.254
+nmcli connection modify ens192 ipv4.method manual ipv4.addresses 169.254.0.10/24 ipv4.gateway 169.254.0.1
 ```
 
 Create `Customer_A_VRF`, then create the uplink VLAN interface, assign IP addresses to it and to the `ens224` NIC, and join them both to this VRF:
@@ -53,7 +53,7 @@ nmcli connection add type ethernet ifname ens224 con-name ens224
 nmcli connection modify ens224 ipv4.method manual ipv4.addresses 192.168.10.254/24
 
 nmcli connection add type vlan ifname ens192.10 dev ens192 id 10 con-name ens192.10
-nmcli connection modify ens192.10 ipv4.method manual ipv4.addresses 169.254.10.10/28 ipv4.gateway 169.254.10.1
+nmcli connection modify ens192.10 ipv4.method manual ipv4.addresses 169.254.10.10/24 ipv4.gateway 169.254.10.1
 
 nmcli connection modify ens224 master Customer_A_VRF
 nmcli connection modify ens192.10 master Customer_A_VRF
@@ -67,7 +67,7 @@ nmcli connection add type ethernet ifname ens256 con-name ens256
 nmcli connection modify ens256 ipv4.method manual ipv4.addresses 192.168.20.254/24
 
 nmcli connection add type vlan ifname ens192.20 dev ens192 id 20 con-name ens192.20
-nmcli connection modify ens192.20 ipv4.method manual ipv4.addresses 169.254.20.10/28 ipv4.gateway 169.254.20.1
+nmcli connection modify ens192.20 ipv4.method manual ipv4.addresses 169.254.20.10/24 ipv4.gateway 169.254.20.1
 
 nmcli connection modify ens256 master Customer_B_VRF
 nmcli connection modify ens192.20 master Customer_B_VRF
@@ -87,7 +87,7 @@ Of `Customer_A_VRF`:
 ```
 $ ip route show vrf Customer_A_VRF
 default via 169.254.10.1 dev ens192.10 proto static metric 401
-169.254.10.0/28 dev ens192.10 proto kernel scope link src 169.254.10.10 metric 401
+169.254.10.0/24 dev ens192.10 proto kernel scope link src 169.254.10.10 metric 401
 192.168.10.0/24 dev ens224 proto kernel scope link src 192.168.10.254 metric 101
 ```
 
@@ -96,8 +96,40 @@ Of `Customer_B_VRF`:
 ```
 $ ip route show vrf Customer_B_VRF
 default via 169.254.20.1 dev ens192.20 proto static metric 402
-169.254.20.0/28 dev ens192.20 proto kernel scope link src 169.254.20.10 metric 402
+169.254.20.0/24 dev ens192.20 proto kernel scope link src 169.254.20.10 metric 402
 192.168.20.0/24 dev ens256 proto kernel scope link src 192.168.20.254 metric 102
 ```
 
 Note that each VRF has its own independent “default gateway”, which is another interface on the same FortiGate.
+
+<br>
+
+### FortiGate configuration
+
+Definition of interfaces:
+```
+config system interface
+    edit port1
+        set vdom root
+        set ip 169.254.0.1 255.255.255.0
+        set allowaccess ping
+        set type physical
+        set alias Link_to_TC-QA-Router
+    next
+    edit Link_to_VRF_A
+        set vdom root
+        set ip 169.254.10.1 255.255.255.0
+        set allowaccess ping
+        set alias Link_to_Meser-Hadash-QA
+        set interface port1
+        set vlanid 10
+    next
+    edit Link_to_VRF_B
+        set vdom root
+        set ip 169.254.20.1 255.255.255.0
+        set allowaccess ping
+        set interface port1
+        set vlanid 20
+    next
+end
+```

@@ -114,7 +114,6 @@ config system interface
         set ip 169.254.0.1 255.255.255.0
         set allowaccess ping
         set type physical
-        set alias Link_to_TC-QA-Router
     next
     edit Link_to_VRF_A
         set vdom root

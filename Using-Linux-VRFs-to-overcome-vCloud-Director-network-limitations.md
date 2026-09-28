@@ -45,6 +45,11 @@ We reuse the uplink NIC `ens192` for VLAN sub-interfaces belonging to different 
 
 ### Linux router configuration
 
+First, turn our Linux VM into a router by [turning on IP forwarding](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/6/html/load_balancer_administration/s1-lvs-forwarding-vsa) in the `/etc/sysctl.conf` file:
+```
+net.ipv4.ip_forward = 1
+```
+
 Create the management interface - it will also be the parent for all VLAN sub-interfaces:
 ```
 nmcli connection add type ethernet ifname ens192 con-name ens192

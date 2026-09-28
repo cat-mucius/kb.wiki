@@ -63,6 +63,10 @@ nmcli connection modify ens192.10 ipv4.method manual ipv4.addresses 169.254.10.1
 
 nmcli connection modify ens224 master Customer_A_VRF
 nmcli connection modify ens192.10 master Customer_A_VRF
+
+nmcli connection up ens224
+nmcli connection up ens192.10
+nmcli connection up Customer_A_VRF
 ```
 
 Create `Customer_B_VRF`, then create the uplink VLAN interface, assign IP addresses to it and to the `ens224` NIC, and join them both to this VRF:
@@ -77,6 +81,10 @@ nmcli connection modify ens192.20 ipv4.method manual ipv4.addresses 169.254.20.1
 
 nmcli connection modify ens256 master Customer_B_VRF
 nmcli connection modify ens192.20 master Customer_B_VRF
+
+nmcli connection up ens256
+nmcli connection up ens192.20
+nmcli connection up Customer_B_VRF
 ```
 
 #### Result  - three route tables

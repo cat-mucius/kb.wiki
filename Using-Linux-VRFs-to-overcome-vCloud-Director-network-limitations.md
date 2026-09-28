@@ -88,8 +88,15 @@ default via 169.254.0.1 dev ens192 proto static metric 100
 169.254.0.0/24 dev ens192 proto kernel scope link src 169.254.0.10 metric 100
 ```
 
+Let's list our VRFs:
+```
+Name              Table
+-----------------------
+Customer_A_VRF     10
+Customer_B_VRF     20
+```
 
-Of `Customer_A_VRF`:
+Route table of `Customer_A_VRF`:
 ```
 $ ip route show vrf Customer_A_VRF
 default via 169.254.10.1 dev ens192.10 proto static metric 401
@@ -98,7 +105,7 @@ default via 169.254.10.1 dev ens192.10 proto static metric 401
 ```
 
 
-Of `Customer_B_VRF`:
+Route table of `Customer_B_VRF`:
 ```
 $ ip route show vrf Customer_B_VRF
 default via 169.254.20.1 dev ens192.20 proto static metric 402

@@ -123,8 +123,9 @@ default via 169.254.20.1 dev ens192.20 proto static metric 402
 
 Note that each VRF has its own independent “default gateway”, which is another interface on the same FortiGate.
 
+<br>
 
-Checking with pings inside VRFs:
+#### Checking with pings inside VRFs:
 ```
 # ip vrf exec Customer_A_VRF ping 169.254.10.10
 PING 169.254.10.10 (169.254.10.10) 56(84) bytes of data.
